@@ -1,7 +1,5 @@
 #pragma once
 
-#include <vector>
-#include <utility>
 #include "../lib/raylib.hpp"
 
 /// Unique identifier for a neuron. It is an auto-incremented unsigned integer.

@@ -1,6 +1,5 @@
 #include "neuron.hpp"
 
-using namespace std;
 using namespace raylib;
 
 Neuron::Neuron(
@@ -19,10 +18,10 @@ Neuron::Neuron(
 
 Neuron* Neuron::clone() {
     return new Neuron(
-        this->neuronId, 
-        this->neuronType, 
-        this->position, 
-        this->activationCurve, 
-        this->isLoopback
+        neuronId, 
+        neuronType, 
+        position, 
+        activationCurve, 
+        isLoopback
     );
 }

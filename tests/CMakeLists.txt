@@ -15,3 +15,8 @@ add_executable(NeuronTests neuron_tests.cpp ../src/neat_ga/neuron.cpp)
 target_link_libraries(NeuronTests PRIVATE GTest::gtest_main)
 target_link_libraries(NeuronTests PRIVATE raylib)
 add_test(NAME NeuronTests COMMAND NeuronTests)
+
+add_executable(LinkTests link_tests.cpp ../src/neat_ga/link.cpp)
+target_link_libraries(LinkTests PRIVATE GTest::gtest_main)
+target_link_libraries(LinkTests PRIVATE raylib)
+add_test(NAME LinkTests COMMAND LinkTests)
