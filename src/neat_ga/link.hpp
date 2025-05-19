@@ -1,10 +1,7 @@
 #pragma once
 
+#include "innovations.hpp"
 #include "neuron.hpp"
-#include "../lib/raylib.hpp"
-
-/// Unique identifier for a link innovation
-typedef unsigned int InnovationId;
 
 /// Neurons are connected via Links. The Link however doesn't get used in the final
 /// NeuralNet Object, it merely holds the information that is required by the genome
