@@ -1,0 +1,8 @@
+# vscode
+.vscode/
+
+# cmake
+CMakeUserPresets.json
+
+# builds
+build/
