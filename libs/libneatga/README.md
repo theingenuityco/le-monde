@@ -1,0 +1,171 @@
+# libneatga
+
+A C++ library that implements the NEAT (NeuroEvolution of Augmenting Topologies) algorithm for evolving neural networks. It provides basic functionality for creating and evolving neural networks through genetic algorithms.
+
+NEAT was introduced by Kenneth O. Stanley and Risto Miikkulainen in their 2002 paper "Evolving Neural Networks through Augmenting Topologies" [1]. The algorithm is known for its ability to evolve both the structure and weights of neural networks, starting from simple topologies and gradually adding complexity as needed.
+
+This implementation follows the core principles of NEAT while keeping the implementation simple and maintainable.
+
+[1] Stanley, K. O., & Miikkulainen, R. (2002). [Evolving Neural Networks through Augmenting Topologies](https://nn.cs.utexas.edu/?stanley:ec02). Evolutionary Computation, 10(2), 99-127.
+
+## Features
+
+- **NEAT Implementation**: Full implementation of the NeuroEvolution of Augmenting Topologies algorithm
+- **Dynamic Topology**: Evolves both network structure and weights simultaneously
+- **Species-based Evolution**: Maintains innovation through historical markings and speciation
+- **Configurable Mutations**: Customizable mutation rates and types for weight, node, and connection modifications
+- **Efficient Memory Usage**: Optimized data structures for large populations
+- **Thread-safe Operations**: Safe for use in multi-threaded environments
+- **Modern C++**: Built with C++20 features for optimal performance
+
+## Installation
+
+### Dependencies
+
+- CMake (version 3.15 or higher)
+- C++20 compatible compiler
+- raylib (for visualization)
+- Google Test (for testing)
+
+### Building
+
+From the root directory of the project:
+```bash
+cmake --build 
+```
+
+### Testing
+
+From the root directory of the project:
+```bash
+cd build
+ctest . 
+``` 
+
+### Integration
+
+To use libneatga in your project:
+
+1. Add as a subdirectory in your CMake project:
+```cmake
+add_subdirectory(path/to/libneatga)
+```
+
+2. Link against the library:
+```cmake
+target_link_libraries(your_target PRIVATE NeatGa)
+```
+
+## Usage & Examples
+
+### Basic Usage
+This example demonstrates how to create and evolve a simple neural network that learns to solve a basic problem:
+
+```cpp
+#include "genetic_algo.hpp"
+
+// Create a genetic algorithm with 2 inputs and 1 output
+GeneticAlgorithm ga(2, 1);
+
+// Create a new genome
+Genome* genome = ga.acquireGenome();
+
+// Use the genome's neural network
+// ... your evaluation code ...
+
+// Update fitness and release the genome
+genome->fitness = calculatedFitness;
+ga.releaseGenome(genome);
+```
+
+
+## Architecture
+
+### System Overview
+
+The library implements a genetic algorithm for evolving neural networks, following the NEAT algorithm. The system is organized into several key components that work together to evolve neural network topologies and weights.
+
+### Component Relationships
+
+1. **GeneticAlgorithm**
+   The central coordinator that orchestrates the entire evolution process. It maintains the population of genomes, manages species, and controls the evolution cycle. The GeneticAlgorithm delegates specific tasks to other components while maintaining the overall state of the evolution process.
+
+2. **Genome**
+   Represents a single neural network's genetic encoding. Genomes are the fundamental units of evolution, containing both the structure (neurons and connections) and the weights of the neural network. They interact with the InnovationTracker to maintain historical markings and with Species for reproduction.
+
+3. **Species**
+   Acts as a container for similar genomes, implementing the speciation mechanism of NEAT. Species receive genomes from the GeneticAlgorithm, manage their reproduction, and implement fitness sharing. They work closely with the Genome class to determine compatibility and handle reproduction.
+
+4. **InnovationTracker**
+   Maintains the historical record of network modifications across generations. It's used by both Genome and Species to ensure consistent innovation numbering and proper crossover operations. The tracker is a shared resource that helps maintain the historical markings system.
+
+### Program Flow
+
+1. **Initialization Phase**
+   ```
+   GeneticAlgorithm
+   ├── Creates initial population of Genomes
+   ├── Initializes InnovationTracker
+   └── Forms initial Species
+   ```
+
+2. **Evolution Cycle**
+   ```
+   GeneticAlgorithm
+   ├── Evaluation Phase
+   │   ├── Tests each Genome
+   │   └── Updates Species statistics
+   │
+   ├── Selection Phase
+   │   ├── Identifies promising Species
+   │   └── Prepares for reproduction
+   │
+   ├── Reproduction Phase
+   │   ├── Species create new Genomes
+   │   ├── InnovationTracker records changes
+   │   └── New Genomes are assigned to Species
+   │
+   └── Speciation Phase
+       ├── Recalculates Species boundaries
+       └── Reorganizes Genomes into Species
+   ```
+
+3. **Termination**
+   The evolution process continues until either:
+   - A solution is found
+   - Maximum generations are reached
+   - Population stagnates
+
+### Implementation Details
+
+1. **Neural Network Structure**
+   - Input layer with bias neuron
+   - Hidden layers (dynamically created)
+   - Output layer
+   - Recurrent connections support
+
+2. **Genetic Operations**
+   - Weight mutations (Gaussian distribution)
+   - Node addition mutations
+   - Connection mutations
+   - Crossover with historical tracking
+
+3. **Species Management**
+   - Compatibility calculation
+   - Fitness sharing implementation
+   - Stagnation detection
+   - Species culling
+
+4. **Performance Optimizations**
+   - Efficient genome representation
+   - Fast compatibility calculations
+   - Memory-efficient innovation tracking
+   - Thread-safe operations
+
+## Contributing (WIP)
+
+Contribution guidelines are under development. This section will be updated with:
+- Basic code style guidelines
+- Testing requirements
+- Development workflow
+

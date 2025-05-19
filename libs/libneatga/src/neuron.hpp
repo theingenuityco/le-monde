@@ -1,19 +1,21 @@
-#include <vector>
-#include <utility>
-#include "../lib/raylib.hpp"
+#pragma once
 
-using namespace std;
-using namespace raylib;
+#include "raylib.hpp"
 
 /// Unique identifier for a neuron. It is an auto-incremented unsigned integer.
 /// The neuron_id is determined by the Innovations singleton
 typedef unsigned int NeuronId;
 
 /// Stores the different types of neurons
+/// BIAS: Bias neurons are used to offset the activation function
+/// INPUT: Input neurons receive external signals
+/// HIDDEN: Hidden neurons process signals between input and output
+/// OUTPUT: Output neurons produce the final network output
 enum NeuronType {
-    INPUT,  // Input neurons receive external signals
-    HIDDEN, // Hidden neurons process signals between input and output
-    OUTPUT  // Output neurons produce the final network output
+    BIAS,
+    INPUT,
+    HIDDEN,
+    OUTPUT
 };
 
 /// Neurons are created when an initial population of genomes are created, or when an existing
@@ -24,58 +26,38 @@ enum NeuronType {
 /// neurons a neuron connects to, along with the associated weight, but the array is
 /// only filled using the connect_input() method when a new network gets built
 class Neuron {
-    private:
+    public:
         /// Unique identifier for a neuron
         NeuronId neuronId;
         /// Neuron type is determined by the NeuronType enum
         NeuronType neuronType;
         /// The spatial position is used for drawing the network, determining the depth of
         /// the network, and checking whether a link feeds backwards
-        Vector2 position;
+        raylib::Vector2 position;
         /// The activation curve of the neuron
         float activationCurve;
         /// Set to true if this neuron has a link that connects back to itself
         bool isLoopback;
-        /// Stores the input connections to this neuron, along with their weights
-        vector<pair<NeuronId, float>> inputConnections;
 
-    public:
+        /// Default constructor required for unordered_map
+        Neuron() : neuronId(0), neuronType(INPUT), position(raylib::Vector2{0.0f, 0.0f}), 
+                   activationCurve(1.0f), isLoopback(false) {}
+
         /// Generate a new neuron
+        /// @param neuronId The unique identifier for this neuron
+        /// @param neuronType The type of neuron (INPUT, HIDDEN, or OUTPUT)
+        /// @param position The spatial position in the network
+        /// @param activationCurve The activation function curve value
+        /// @param isLoopback Whether this neuron has a self-connection
         Neuron(
             NeuronId neuronId, 
             NeuronType neuronType, 
-            Vector2 position, 
+            raylib::Vector2 position, 
             float activationCurve, 
             bool isLoopback
-        ) {
-            this->neuronId = neuronId;
-            this->neuronType = neuronType;
-            this->position = position;
-            this->activationCurve = activationCurve;
-            this->isLoopback = isLoopback;
-        }
+        );
 
         /// Returns a deep copy of this Neuron
-        Neuron* clone() {
-            return new Neuron(
-                this->neuronId, 
-                this->neuronType, 
-                this->position, 
-                this->activationCurve, 
-                this->isLoopback
-            );
-        }
-
-        // void connectInputs(NeuronId neuronId, float weight) {
-        //     bool hasNeuron = false;
-        //     for (auto input : this->inputConnections) {
-        //         if (input.first == neuronId) {
-        //             hasNeuron = true;
-        //             break;
-        //         }
-        //     }
-        //     if (!hasNeuron) {
-        //         this->inputConnections.push_back(make_pair(neuronId, weight));
-        //     }
-        // }
+        /// @return A new Neuron instance with identical values
+        Neuron* clone();
 };
