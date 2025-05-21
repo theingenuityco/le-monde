@@ -24,6 +24,12 @@ class Link {
         bool isEnabled;
 
         /// Create a new Link
+        /// @param innovationId The unique identifier for this link innovation
+        /// @param weight The weight of the connection
+        /// @param isFeedback Whether this is a feedback connection
+        /// @param fromNeuronId The source neuron's ID
+        /// @param toNeuronId The target neuron's ID
+        /// @param isLooplink Whether this is a self-connection
         Link(
             InnovationId innovationId,
             float weight,
@@ -34,5 +40,6 @@ class Link {
         );
 
         /// Returns a deep copy of this Link
+        /// @return A new Link instance with identical values
         Link* clone();
 };

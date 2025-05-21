@@ -1,6 +1,6 @@
-#include "genome.hpp"
 #include <random>
 #include <algorithm>
+#include "genome.hpp"
 
 // GenomeBuilder implementation
 GenomeBuilder::GenomeBuilder(const GenomeParams* params) 

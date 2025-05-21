@@ -6,19 +6,33 @@
 /// Unique identifier for a link innovation
 typedef unsigned int InnovationId;
 
+/// Represents a connection between two neurons
+/// @param fromNeuronId The source neuron's ID
+/// @param toNeuronId The target neuron's ID
 struct NeuronPair {
     NeuronId fromNeuronId;
     NeuronId toNeuronId;
 
+    /// Compares two NeuronPairs for equality
+    /// @param other The NeuronPair to compare with
+    /// @return true if both pairs have the same source and target neurons
     bool operator==(const NeuronPair& other) const {
         return fromNeuronId == other.fromNeuronId && toNeuronId == other.toNeuronId;
     }
 };
 
+/// Hash function for NeuronPair to use in unordered_map
 struct NeuronPairHash {
-    size_t operator()(const NeuronPair& NeuronPair) const;
+    /// Generates a hash value for a NeuronPair
+    /// @param pair The NeuronPair to hash
+    /// @return A hash value for the pair
+    size_t operator()(const NeuronPair& pair) const;
 };
 
+/// Represents the result of splitting a link into two links with a new neuron
+/// @param link1InnovId The innovation ID of the first new link
+/// @param splitNeuronId The ID of the newly created neuron
+/// @param link2InnovId The innovation ID of the second new link
 struct SplitGroup {
     InnovationId link1InnovId;
     NeuronId splitNeuronId;
@@ -47,22 +61,30 @@ class Innovations {
         /// neuron_id's and innovation_id of the new links and neurons
         std::unordered_map<NeuronPair, SplitGroup, NeuronPairHash> splitsDb;
 
-        /// Stores a new link and returns it's innovation id.
+        /// Stores a new link and returns it's innovation id
+        /// @param key The NeuronPair representing the connection
+        /// @return The innovation ID for the new link
         InnovationId storeLink(NeuronPair key);
 
     public:
         /// Creates a new Innovations instance
         Innovations();
 
-        /// Stores a new neuron and returns it's id.
+        /// Stores a new neuron and returns it's id
+        /// @param neuronType The type of neuron to store
+        /// @return The ID assigned to the new neuron
         NeuronId storeNeuron(NeuronType neuronType);
 
         /// Checks if a link between from neuron and to neuron has been split before,
         /// if not, new id's are created for the new links and neuron, and this split data
-        /// gets returned. Else the id's of the already existing links and neurons are returned.
+        /// gets returned. Else the id's of the already existing links and neurons are returned
+        /// @param key The NeuronPair representing the connection to check
+        /// @return A SplitGroup containing the innovation IDs and neuron ID
         SplitGroup checkNewSplit(NeuronPair key);
 
         /// Checks if a link between from neuron and to neuron has been created already, if so, return it's innovation id, else
-        /// return the innovation id of the already existing link.
+        /// return the innovation id of the already existing link
+        /// @param key The NeuronPair representing the connection to check
+        /// @return The innovation ID for the link
         InnovationId checkNewLink(NeuronPair key);
 };
