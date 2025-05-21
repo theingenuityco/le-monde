@@ -8,6 +8,9 @@
 #include "neuron.hpp"
 #include "mutation.hpp"
 
+// Forward declarations to resolve circular dependencies
+class GenomeBuilder;
+
 /// Unique identifier for a genome
 typedef unsigned int GenomeId;
 

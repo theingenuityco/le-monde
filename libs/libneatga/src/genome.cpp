@@ -47,12 +47,12 @@ GenomeBuilder& GenomeBuilder::setGeneration(size_t gen) {
 }
 
 GenomeBuilder& GenomeBuilder::addNeuron(const Neuron& neuron) {
-    neurons[neuron.neuronId] = neuron;
+    neurons.emplace(neuron.neuronId, neuron);
     return *this;
 }
 
 GenomeBuilder& GenomeBuilder::addLink(const Link& link) {
-    links[link.innovationId] = link;
+    links.emplace(link.innovationId, link);
     return *this;
 }
 
@@ -63,7 +63,7 @@ GenomeBuilder& GenomeBuilder::mutate(const MutationLevel* mutationLevel, Innovat
     return *this;
 }
 
-Genome GenomeBuilder::build() {
+Genome* GenomeBuilder::build() {
     return new Genome(pGenomeParams, genomeId, neurons, links, generation);
 }
 
@@ -114,7 +114,7 @@ void GenomeBuilder::createNewLink(Innovations* innovations) {
         to->neuronId,
         false
     );
-    links[innovId] = link;
+    links.emplace(innovId, link);
 }
 
 void GenomeBuilder::createLoopLink(Innovations* innovations) {
@@ -138,7 +138,7 @@ void GenomeBuilder::createLoopLink(Innovations* innovations) {
     InnovationId innovId = innovations->checkNewLink(pair);
     
     Link loopLink(innovId, 0.0f, false, neuron->neuronId, neuron->neuronId, true);
-    links[innovId] = loopLink;
+    links.emplace(innovId, loopLink);
 }
 
 void GenomeBuilder::createDirectLink(Innovations* innovations) {
@@ -177,7 +177,7 @@ void GenomeBuilder::createDirectLink(Innovations* innovations) {
     
     normal_distribution<float> weightDist(0.0f, pGenomeParams.wRange);
     Link link(innovId, weightDist(gen), false, input->neuronId, output->neuronId, false);
-    links[innovId] = link;
+    links.emplace(innovId, link);
 }
 
 void GenomeBuilder::disableLink() {
@@ -195,7 +195,7 @@ void GenomeBuilder::disableLink() {
     // Choose a random enabled link if any exist
     if (!enabledLinks.empty()) {
         std::uniform_int_distribution<size_t> indexDist(0, enabledLinks.size() - 1);
-        links[enabledLinks[indexDist(gen)]].isEnabled = false;
+        links.at(enabledLinks[indexDist(gen)]).isEnabled = false;
     }
 }
 
@@ -241,8 +241,8 @@ void GenomeBuilder::createNewNeuron(Innovations* innovations) {
         auto linkIt = links.find(linkId);
         if (linkIt != links.end()) {
             Link& link = linkIt->second;
-            const Neuron& from = neurons[link.fromNeuronId];
-            const Neuron& to = neurons[link.toNeuronId];
+            const Neuron& from = neurons.at(link.fromNeuronId);
+            const Neuron& to = neurons.at(link.toNeuronId);
             
             // Disable the original link
             link.isEnabled = false;
@@ -288,9 +288,9 @@ void GenomeBuilder::createNewNeuron(Innovations* innovations) {
             );
             
             // Add the new neuron and links to the genome
-            neurons[splitNeuronId] = splitNeuron;
-            links[link1InnovId] = link1;
-            links[link2InnovId] = link2;
+            neurons.emplace(splitNeuronId, splitNeuron);
+            links.emplace(link1InnovId, link1);
+            links.emplace(link2InnovId, link2);
         }
     }
 }
