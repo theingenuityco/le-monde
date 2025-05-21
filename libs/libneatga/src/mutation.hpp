@@ -26,10 +26,10 @@ class Mutation {
         /// Returns the appropriate mutation value based on the specified mutation level
         /// @param level The mutation level (LOW or HIGH) to get the value for
         /// @return The mutation value corresponding to the specified level
-        double get_mutation_value(MutationLevel level);
+        double getValue(MutationLevel level);
 
         /// Determines whether a mutation should occur based on the mutation level
         /// @param level The mutation level to check
         /// @return true if a mutation should occur, false otherwise
-        bool should_mutate(MutationLevel level);
+        bool shouldMutate(MutationLevel level);
 };

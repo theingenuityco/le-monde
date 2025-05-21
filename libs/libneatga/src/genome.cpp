@@ -1,10 +1,40 @@
 #include <random>
 #include <algorithm>
 #include "genome.hpp"
+#include "mutation.hpp"
+#include "raylib.hpp"
+
+// Standard library types
+using std::random_device;
+using std::mt19937;
+using std::uniform_real_distribution;
+using std::uniform_int_distribution;
+using std::normal_distribution;
+using std::vector;
+using std::unordered_map;
+using std::pair;
+using std::max;
+using std::swap;
+using std::advance;
+using std::abs;
+using std::fmod;
+using std::sort;
+using std::tuple;
+
+// Neuron types
+using raylib::Vector2;
+using NeuronType = enum NeuronType;
 
 // GenomeBuilder implementation
-GenomeBuilder::GenomeBuilder(const GenomeParams* params) 
-    : params(params), genomeId(0), generation(0), isActive(false), fitness(0.0f) {}
+GenomeBuilder::GenomeBuilder(GenomeParams& pGenomeParams) 
+    : pGenomeParams(pGenomeParams),
+      genomeId(0),
+      generation(0),
+      isActive(false),
+      fitness(0.0f)
+{
+    // Constructor body (no reference assignment here)
+}
 
 GenomeBuilder& GenomeBuilder::setGenomeId(GenomeId id) {
     genomeId = id;
@@ -17,7 +47,7 @@ GenomeBuilder& GenomeBuilder::setGeneration(size_t gen) {
 }
 
 GenomeBuilder& GenomeBuilder::addNeuron(const Neuron& neuron) {
-    neurons[neuron.getId()] = neuron;
+    neurons[neuron.neuronId] = neuron;
     return *this;
 }
 
@@ -26,146 +56,128 @@ GenomeBuilder& GenomeBuilder::addLink(const Link& link) {
     return *this;
 }
 
-GenomeBuilder& GenomeBuilder::mutate(const MutationRate* mutationRate, Innovations* innovations) {
-    if (params->probAddLink.shouldMutate(mutationRate)) {
-        createNewLink(innovations);
-    }
+GenomeBuilder& GenomeBuilder::mutate(const MutationLevel* mutationLevel, Innovations* innovations) {
+    MutationLevel level = *mutationLevel;
+    Mutation temp = pGenomeParams.probAddLink;
+    if (pGenomeParams.probAddLink.shouldMutate(level)) createNewLink(innovations);
     return *this;
 }
 
 Genome GenomeBuilder::build() {
-    return Genome(params, genomeId, neurons, links, generation);
+    return new Genome(pGenomeParams, genomeId, neurons, links, generation);
 }
 
 void GenomeBuilder::createNewLink(Innovations* innovations) {
-    std::random_device rd;
-    std::mt19937 gen(rd());
-    std::uniform_real_distribution<float> dist(0.0f, 1.0f);
-
-    // Get all possible neuron pairs that could form a valid connection
-    std::vector<std::pair<const Neuron*, const Neuron*>> validConnections;
+    random_device rd;
+    mt19937 gen(rd());
+    
+    // Find all possible valid neuron pairs for connections
+    vector<pair<const Neuron*, const Neuron*>> validConnections;
+    
     for (const auto& from : neurons) {
         for (const auto& to : neurons) {
-            // Basic connection validity checks
-            if (from.first != to.first && // No self-connections
-                to.second.getType() != INPUT && // No connections to input neurons
-                to.second.getType() != BIAS && // No connections to bias neurons
-                !(params->noFeedback && (from.second.getPosition().x > to.second.getPosition().x)) && // Check feedback prevention
-                !(from.second.getPosition().x == 0.0f && to.second.getPosition().x == 0.0f) && // No connections between input layer neurons
-                !(from.second.getPosition().x == 1.0f && to.second.getPosition().x == 1.0f)) { // No connections between output layer neurons
-                
-                // Check if this connection already exists
-                NeuronPair pair{from.first, to.first};
-                InnovationId innovId = innovations->checkNewLink(pair);
-                if (links.find(innovId) == links.end()) {
-                    validConnections.push_back({&from.second, &to.second});
-                }
+            // Skip invalid connections
+            if (from.first == to.first ||                                    // No self-connections
+                to.second.neuronType == INPUT ||                             // No connections to input neurons
+                to.second.neuronType == BIAS ||                              // No connections to bias neurons
+                (pGenomeParams.noFeedback && (from.second.position.x > to.second.position.x)) || // Check feedback prevention
+                (from.second.position.x == 0.0f && to.second.position.x == 0.0f) ||       // No connections between input layer
+                (from.second.position.x == 1.0f && to.second.position.x == 1.0f)) {       // No connections between output layer
+                continue;
+            }
+            
+            // Check if this connection already exists
+            NeuronPair pair{from.first, to.first};
+            InnovationId innovId = innovations->checkNewLink(pair);
+            if (links.find(innovId) == links.end()) {
+                validConnections.push_back({&from.second, &to.second});
             }
         }
     }
-
-    // Choose a random valid connection if any exist
-    if (!validConnections.empty()) {
-        std::uniform_int_distribution<size_t> indexDist(0, validConnections.size() - 1);
-        const auto& [from, to] = validConnections[indexDist(gen)];
-        
-        NeuronPair pair{from->getId(), to->getId()};
-        InnovationId innovId = innovations->checkNewLink(pair);
-        
-        std::normal_distribution<float> weightDist(0.0f, params->wRange);
-        Link link(
-            innovId,
-            weightDist(gen),
-            from->getPosition().x > to->getPosition().x,
-            from->getId(),
-            to->getId(),
-            false
-        );
-        links[innovId] = link;
-    }
+    
+    if (validConnections.empty()) return;
+    
+    // Choose a random valid connection
+    uniform_int_distribution<size_t> indexDist(0, validConnections.size() - 1);
+    const auto& [from, to] = validConnections[indexDist(gen)];
+    
+    // Create the new link
+    NeuronPair pair{from->neuronId, to->neuronId};
+    InnovationId innovId = innovations->checkNewLink(pair);
+    
+    normal_distribution<float> weightDist(0.0f, pGenomeParams.wRange);
+    Link link(
+        innovId,
+        weightDist(gen),
+        from->position.x > to->position.x,
+        from->neuronId,
+        to->neuronId,
+        false
+    );
+    links[innovId] = link;
 }
 
 void GenomeBuilder::createLoopLink(Innovations* innovations) {
-    std::random_device rd;
-    std::mt19937 gen(rd());
+    random_device rd;
+    mt19937 gen(rd());
     
-    // Get all valid neurons that can have loop links
-    std::vector<const Neuron*> validNeurons;
-    for (const auto& [id, neuron] : neurons) {
-        if (neuron.getType() != INPUT && 
-            neuron.getType() != BIAS && 
-            !neuron.isLoopback()) {
+    // Find valid neurons for loopback (not input/bias and not already loopback)
+    vector<const Neuron*> validNeurons;
+    for (const auto& [id, neuron] : neurons) 
+        if (neuron.neuronType != INPUT && neuron.neuronType != BIAS && !neuron.isLoopback)
             validNeurons.push_back(&neuron);
-        }
-    }
 
-    // Choose a random valid neuron if any exist
-    if (!validNeurons.empty()) {
-        std::uniform_int_distribution<size_t> indexDist(0, validNeurons.size() - 1);
-        const Neuron* neuron = validNeurons[indexDist(gen)];
-        
-        NeuronPair pair{neuron->getId(), neuron->getId()};
-        InnovationId innovId = innovations->checkNewLink(pair);
-        
-        Link loopLink(
-            innovId,
-            0.0f,
-            false,
-            neuron->getId(),
-            neuron->getId(),
-            true
-        );
-        links[innovId] = loopLink;
-    }
+    if (validNeurons.empty()) return;
+
+    // Choose a random valid neuron
+    uniform_int_distribution<size_t> indexDist(0, validNeurons.size() - 1);
+    const Neuron* neuron = validNeurons[indexDist(gen)];
+    
+    // Create the loopback link
+    NeuronPair pair{neuron->neuronId, neuron->neuronId};
+    InnovationId innovId = innovations->checkNewLink(pair);
+    
+    Link loopLink(innovId, 0.0f, false, neuron->neuronId, neuron->neuronId, true);
+    links[innovId] = loopLink;
 }
 
 void GenomeBuilder::createDirectLink(Innovations* innovations) {
-    std::random_device rd;
-    std::mt19937 gen(rd());
+    random_device rd;
+    mt19937 gen(rd());
     
-    // Get all input/bias and output neurons
-    std::vector<const Neuron*> inputNeurons;
-    std::vector<const Neuron*> outputNeurons;
-    
+    // Collect input/bias neurons and output neurons
+    vector<const Neuron*> inputNeurons, outputNeurons;
     for (const auto& [id, neuron] : neurons) {
-        if (neuron.getType() == INPUT || neuron.getType() == BIAS) {
+        if (neuron.neuronType == INPUT || neuron.neuronType == BIAS)
             inputNeurons.push_back(&neuron);
-        } else if (neuron.getType() == OUTPUT) {
+        else if (neuron.neuronType == OUTPUT)
             outputNeurons.push_back(&neuron);
-        }
     }
 
-    // Find all possible valid connections
-    std::vector<std::pair<const Neuron*, const Neuron*>> validConnections;
+    // Find valid connections between input and output neurons
+    vector<pair<const Neuron*, const Neuron*>> validConnections;
     for (const auto* input : inputNeurons) {
         for (const auto* output : outputNeurons) {
-            NeuronPair pair{input->getId(), output->getId()};
+            NeuronPair pair{input->neuronId, output->neuronId};
             InnovationId innovId = innovations->checkNewLink(pair);
-            if (links.find(innovId) == links.end()) {
+            if (links.find(innovId) == links.end())
                 validConnections.push_back({input, output});
-            }
         }
     }
 
-    // Choose a random valid connection if any exist
-    if (!validConnections.empty()) {
-        std::uniform_int_distribution<size_t> indexDist(0, validConnections.size() - 1);
-        const auto& [input, output] = validConnections[indexDist(gen)];
-        
-        NeuronPair pair{input->getId(), output->getId()};
-        InnovationId innovId = innovations->checkNewLink(pair);
-        
-        std::normal_distribution<float> weightDist(0.0f, params->wRange);
-        Link link(
-            innovId,
-            weightDist(gen),
-            false,
-            input->getId(),
-            output->getId(),
-            false
-        );
-        links[innovId] = link;
-    }
+    if (validConnections.empty()) return;
+
+    // Choose a random valid connection
+    uniform_int_distribution<size_t> indexDist(0, validConnections.size() - 1);
+    const auto& [input, output] = validConnections[indexDist(gen)];
+    
+    // Create the direct link
+    NeuronPair pair{input->neuronId, output->neuronId};
+    InnovationId innovId = innovations->checkNewLink(pair);
+    
+    normal_distribution<float> weightDist(0.0f, pGenomeParams.wRange);
+    Link link(innovId, weightDist(gen), false, input->neuronId, output->neuronId, false);
+    links[innovId] = link;
 }
 
 void GenomeBuilder::disableLink() {
@@ -188,15 +200,15 @@ void GenomeBuilder::disableLink() {
 }
 
 void GenomeBuilder::createNewNeuron(Innovations* innovations) {
-    std::random_device rd;
-    std::mt19937 gen(rd());
+    random_device rd;
+    mt19937 gen(rd());
     
     // First, find a suitable link ID
     InnovationId linkId = 0;
-    for (size_t i = 0; i < params->numTriesFindLink; ++i) {
-        std::uniform_int_distribution<size_t> indexDist(0, links.size() - 1);
+    for (size_t i = 0; i < pGenomeParams.numTriesFindLink; ++i) {
+        uniform_int_distribution<size_t> indexDist(0, links.size() - 1);
         auto it = links.begin();
-        std::advance(it, indexDist(gen));
+        advance(it, indexDist(gen));
         const Link& link = it->second;
         
         // Get the neurons this link connects
@@ -208,13 +220,13 @@ void GenomeBuilder::createNewNeuron(Innovations* innovations) {
         const Neuron& to = toIt->second;
         
         // Check if this link is suitable for splitting
-        if (!link.isEnabled || link.isLooplink || from.getType() == BIAS) continue;
+        if (!link.isEnabled || link.isLooplink || from.neuronType == BIAS) continue;
         
         // Check for chaining prevention if needed
-        if (params->preventChaining) {
-            size_t hiddenCount = neurons.size() - params->numInputs - params->numOutputs - 1;
-            if (hiddenCount < params->chainThreshold) {
-                if (std::fmod(from.getPosition().x, 1.0f) + std::fmod(to.getPosition().x, 1.0f) != 0.0f) {
+        if (pGenomeParams.preventChaining) {
+            size_t hiddenCount = neurons.size() - pGenomeParams.numInputs - pGenomeParams.numOutputs - 1;
+            if (hiddenCount < pGenomeParams.chainThreshold) {
+                if (fmod(from.position.x, 1.0f) + fmod(to.position.x, 1.0f) != 0.0f) {
                     continue;
                 }
             }
@@ -236,19 +248,23 @@ void GenomeBuilder::createNewNeuron(Innovations* innovations) {
             link.isEnabled = false;
             
             // Get innovation IDs for the new neuron and links
-            NeuronPair pair{from.getId(), to.getId()};
+            NeuronPair pair{from.neuronId, to.neuronId};
             auto [link1InnovId, splitNeuronId, link2InnovId] = innovations->checkNewSplit(pair);
             
             // Create the new neuron at the midpoint
             Vector2 midPoint = {
-                (from.getPosition().x + to.getPosition().x) / 2.0f,
-                (from.getPosition().y + to.getPosition().y) / 2.0f
+                (from.position.x + to.position.x) / 2.0f,
+                (from.position.y + to.position.y) / 2.0f
             };
+            
+            // Default activation curve value (could be a parameter)
+            float defaultActivationCurve = 1.0f;
+            
             Neuron splitNeuron(
                 splitNeuronId,
                 HIDDEN,
                 midPoint,
-                params->activationFunc,
+                defaultActivationCurve,
                 false
             );
             
@@ -279,51 +295,63 @@ void GenomeBuilder::createNewNeuron(Innovations* innovations) {
     }
 }
 
-void GenomeBuilder::mutateWeights(const MutationRate* mutationRate) {
-    std::random_device rd;
-    std::mt19937 gen(rd());
-    std::normal_distribution<float> weightDist(0.0f, params->wRange);
-    std::normal_distribution<float> shiftDist(0.0f, params->weightShiftDeviation);
+void GenomeBuilder::mutateWeights(const MutationLevel* mutationLevel) {
+    random_device rd;
+    mt19937 gen(rd());
+    normal_distribution<float> weightDist(0.0f, pGenomeParams.wRange);
+    normal_distribution<float> shiftDist(0.0f, pGenomeParams.weightShiftDeviation);
+    
+    MutationLevel level = *mutationLevel;
+    Mutation weightMut = pGenomeParams.probWeightMut;
+    Mutation replaceMut = pGenomeParams.probWeightReplaced;
     
     for (auto& [id, link] : links) {
-        if (params->probWeightMut.shouldMutate(mutationRate)) {
-            if (params->probWeightReplaced.shouldMutate(mutationRate)) {
-                link.weight = weightDist(gen);
-            } else {
-                link.weight += shiftDist(gen);
-            }
-        }
+        if (!weightMut.shouldMutate(level)) continue;
+        
+        link.weight = replaceMut.shouldMutate(level) 
+            ? weightDist(gen) 
+            : link.weight + shiftDist(gen);
     }
 }
 
-void GenomeBuilder::mutateActivationResponse(const MutationRate* mutationRate) {
-    std::random_device rd;
-    std::mt19937 gen(rd());
-    std::normal_distribution<float> shiftDist(0.0f, params->activationShiftDeviation);
+void GenomeBuilder::mutateActivationResponse(const MutationLevel* mutationLevel) {
+    random_device rd;
+    mt19937 gen(rd());
+    normal_distribution<float> shiftDist(0.0f, pGenomeParams.activationShiftDeviation);
     
-    for (auto& [id, neuron] : neurons) {
-        if (params->probActivationMut.shouldMutate(mutationRate)) {
-            neuron.shiftActivationCurve(shiftDist(gen));
-        }
-    }
+    MutationLevel level = *mutationLevel;
+    Mutation activationMut = pGenomeParams.probActivationMut;
+    
+    for (auto& [id, neuron] : neurons)
+        if (activationMut.shouldMutate(level))
+            neuron.activationCurve += shiftDist(gen);
 }
 
 // Genome implementation
 Genome::Genome(
-    const GenomeParams* params,
-    GenomeId genomeId,
-    const std::unordered_map<NeuronId, Neuron>& neurons,
-    const std::unordered_map<InnovationId, Link>& links,
+    GenomeParams& genomeParams, 
+    GenomeId genomeId, 
+    const unordered_map<NeuronId, Neuron>& neurons, 
+    const unordered_map<InnovationId, Link>& links, 
     size_t generation
-) : params(params), genomeId(genomeId), neurons(neurons), links(links), 
-    generation(generation), fitness(0.0f), isActive(false) {}
+)
+    : pGenomeParams(genomeParams), 
+    genomeId(genomeId), 
+    neurons(neurons), 
+    links(links), 
+    generation(generation), 
+    fitness(0.0f),
+    isActive(false)
+{
+    // Constructor body (no reference assignment here)
+}
 
-GenomeBuilder Genome::builder(const GenomeParams* params) {
-    return GenomeBuilder(params);
+GenomeBuilder Genome::builder(GenomeParams& genomeParams) {
+    return GenomeBuilder(genomeParams);
 }
 
 GenomeBuilder Genome::cloneBuilder() const {
-    GenomeBuilder builder(params);
+    GenomeBuilder builder(pGenomeParams);
     for (const auto& [id, neuron] : neurons) {
         builder.addNeuron(neuron);
     }
@@ -343,104 +371,37 @@ std::vector<InnovationId> Genome::getEnabledInnovs() const {
     return enabledInnovs;
 }
 
-GenomeBuilder Genome::crossover(const Genome& mate) const {
-    std::random_device rd;
-    std::mt19937 gen(rd());
-    std::uniform_real_distribution<float> dist(0.0f, 1.0f);
-    
-    // Determine best and worst parent based on fitness and genome size
-    const Genome* best = this;
-    const Genome* worst = &mate;
-    if (fitness < mate.fitness) {
-        std::swap(best, worst);
-    } else if (fitness == mate.fitness) {
-        // If fitness is equal, choose based on genome size
-        if (getEnabledInnovs().size() > mate.getEnabledInnovs().size()) {
-            std::swap(best, worst);
-        }
-    }
-    
-    // Collect non-hidden neurons from the best parent
-    std::vector<Neuron> neuronsToAdd;
-    for (const auto& [id, neuron] : best->neurons) {
-        if (neuron.getType() != HIDDEN) {
-            neuronsToAdd.push_back(neuron);
-        }
-    }
-    
-    // Collect links from best parent, with potential gene swapping
-    std::vector<std::tuple<Link, Neuron, Neuron>> linksToAdd;
-    for (const auto& [id, link] : best->links) {
-        if (link.isEnabled) {
-            bool shouldSwap = worst->links.contains(id) && 
-                            dist(gen) < params->geneSwapRate;
-            
-            const Genome* dominantGenome = shouldSwap ? worst : best;
-            const Link& newLink = dominantGenome->links.at(id);
-            
-            // Collect connected neurons
-            const Neuron& fromNeuron = dominantGenome->neurons.at(newLink.fromNeuronId);
-            const Neuron& toNeuron = dominantGenome->neurons.at(newLink.toNeuronId);
-            
-            linksToAdd.push_back({newLink, fromNeuron, toNeuron});
-        }
-    }
-    
-    GenomeBuilder babyBuilder = builder(params);
-    
-    // Add all collected neurons and links
-    for (const auto& neuron : neuronsToAdd) {
-        babyBuilder.addNeuron(neuron);
-    }
-    
-    for (const auto& [link, fromNeuron, toNeuron] : linksToAdd) {
-        if (babyBuilder.neurons.find(fromNeuron.getId()) == babyBuilder.neurons.end()) {
-            babyBuilder.addNeuron(fromNeuron);
-        }
-        if (babyBuilder.neurons.find(toNeuron.getId()) == babyBuilder.neurons.end()) {
-            babyBuilder.addNeuron(toNeuron);
-        }
-        babyBuilder.addLink(link);
-    }
-    
-    return babyBuilder;
-}
-
 float Genome::getCompatibilityScore(const Genome& other) const {
     auto myInnovs = getEnabledInnovs();
     auto otherInnovs = other.getEnabledInnovs();
     
     // If either genome has no innovations, they are compatible
-    if (myInnovs.empty() && otherInnovs.empty()) {
-        return params->speciesBoundary - 1.0f;
-    }
+    if (myInnovs.empty() && otherInnovs.empty())
+        return pGenomeParams.speciesBoundary - 1.0f;
     
     // Get the older genome's innovations for excess gene calculation
-    const std::vector<InnovationId>* olderInnovs;
-    if (myInnovs.empty() || otherInnovs.empty()) {
-        olderInnovs = &std::vector<InnovationId>();
-    } else {
-        olderInnovs = myInnovs.back() < otherInnovs.back() ? &myInnovs : &otherInnovs;
-    }
+    static vector<InnovationId> emptyVector;
+    const vector<InnovationId>* olderInnovs = (myInnovs.empty() || otherInnovs.empty()) 
+        ? &emptyVector 
+        : (myInnovs.back() < otherInnovs.back() ? &myInnovs : &otherInnovs);
     
     // Combine and sort all innovations
-    std::vector<InnovationId> allInnovs;
+    vector<InnovationId> allInnovs;
+    allInnovs.reserve(myInnovs.size() + otherInnovs.size());
     allInnovs.insert(allInnovs.end(), myInnovs.begin(), myInnovs.end());
     allInnovs.insert(allInnovs.end(), otherInnovs.begin(), otherInnovs.end());
-    std::sort(allInnovs.begin(), allInnovs.end());
+    sort(allInnovs.begin(), allInnovs.end());
     
     // Calculate statistics
-    size_t numMatched = 0;
+    size_t numMatched = 0, numDisjoint = 0, numExcess = 0;
     float weightDiff = 0.0f;
-    size_t numDisjoint = 0;
-    size_t numExcess = 0;
     
     for (InnovationId innov : allInnovs) {
         bool isMatched = links.contains(innov) && other.links.contains(innov);
         bool isExcess = !olderInnovs->empty() && innov > olderInnovs->back();
         
         if (isMatched) {
-            weightDiff += std::abs(links.at(innov).weight - other.links.at(innov).weight);
+            weightDiff += abs(links.at(innov).weight - other.links.at(innov).weight);
             numMatched++;
         } else if (isExcess) {
             numExcess++;
@@ -450,10 +411,65 @@ float Genome::getCompatibilityScore(const Genome& other) const {
     }
     
     // Calculate the distance using the NEAT formula
-    numMatched = std::max(numMatched, size_t(1)); // Prevent division by zero
-    size_t longest = std::max(myInnovs.size(), otherInnovs.size());
+    numMatched = max(numMatched, size_t(1)); // Prevent division by zero
+    size_t longest = max(myInnovs.size(), otherInnovs.size());
     
-    return (params->coeffMatched * weightDiff / numMatched) +
-           (params->coeffDisjoint * numDisjoint / longest) +
-           (params->coeffExcess * numExcess / longest);
+    return (pGenomeParams.coeffMatched * weightDiff / numMatched) +
+           (pGenomeParams.coeffDisjoint * numDisjoint / longest) +
+           (pGenomeParams.coeffExcess * numExcess / longest);
+}
+
+GenomeBuilder Genome::crossover(const Genome& mate) const {
+    random_device rd;
+    mt19937 gen(rd());
+    uniform_real_distribution<float> dist(0.0f, 1.0f);
+    
+    // Determine best and worst parent based on fitness and genome size
+    const Genome* best = this;
+    const Genome* worst = &mate;
+    
+    // Choose best parent based on fitness or genome size
+    if (fitness < mate.fitness || 
+        (fitness == mate.fitness && getEnabledInnovs().size() > mate.getEnabledInnovs().size())) {
+        swap(best, worst);
+    }
+    
+    // Collect non-hidden neurons from the best parent
+    vector<Neuron> neuronsToAdd;
+    for (const auto& [id, neuron] : best->neurons)
+        if (neuron.neuronType != HIDDEN)
+            neuronsToAdd.push_back(neuron);
+    
+    // Collect links from best parent, with potential gene swapping
+    vector<tuple<Link, Neuron, Neuron>> linksToAdd;
+    for (const auto& [id, link] : best->links) {
+        if (!link.isEnabled) continue;
+        
+        // Decide whether to swap genes with the worst parent
+        bool shouldSwap = worst->links.contains(id) && dist(gen) < pGenomeParams.geneSwapRate;
+        const Genome* dominantGenome = shouldSwap ? worst : best;
+        
+        // Get the link and connected neurons
+        const Link& newLink = dominantGenome->links.at(id);
+        const Neuron& fromNeuron = dominantGenome->neurons.at(newLink.fromNeuronId);
+        const Neuron& toNeuron = dominantGenome->neurons.at(newLink.toNeuronId);
+        
+        linksToAdd.push_back({newLink, fromNeuron, toNeuron});
+    }
+    
+    // Create the baby genome
+    GenomeBuilder babyBuilder = builder(pGenomeParams);
+    
+    // Add all collected neurons
+    for (const auto& neuron : neuronsToAdd)
+        babyBuilder.addNeuron(neuron);
+    
+    // Add all collected links and their connected neurons
+    for (const auto& [link, fromNeuron, toNeuron] : linksToAdd) {
+        babyBuilder.addNeuron(fromNeuron);
+        babyBuilder.addNeuron(toNeuron);
+        babyBuilder.addLink(link);
+    }
+    
+    return babyBuilder;
 }

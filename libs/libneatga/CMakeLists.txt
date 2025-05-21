@@ -7,6 +7,8 @@ set(SOURCES
     src/neuron.cpp
     src/link.cpp
     src/innovations.cpp
+    src/mutation.cpp
+    src/genome.cpp
 )
 
 set(TEST_SOURCES
@@ -14,6 +16,7 @@ set(TEST_SOURCES
     src/neuron.test.cpp
     src/link.test.cpp
     src/innovations.test.cpp
+    src/mutation.test.cpp
 )
 
 project(NeatGa)
