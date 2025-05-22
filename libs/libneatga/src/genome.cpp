@@ -20,6 +20,7 @@ using std::abs;
 using std::fmod;
 using std::sort;
 using std::tuple;
+using std::unique;
 
 // Neuron types
 using raylib::Vector2;
@@ -58,8 +59,27 @@ GenomeBuilder& GenomeBuilder::addLink(const Link& link) {
 
 GenomeBuilder& GenomeBuilder::mutate(const MutationLevel* mutationLevel, Innovations* innovations) {
     MutationLevel level = *mutationLevel;
-    Mutation temp = pGenomeParams.probAddLink;
-    if (pGenomeParams.probAddLink.shouldMutate(level)) createNewLink(innovations);
+    if (pGenomeParams.probAddNewLink.shouldMutate(level)) {
+        addNewLink(innovations);
+    }
+    if (pGenomeParams.probAddLoopLink.shouldMutate(level)) {
+        addLoopLink(innovations);
+    }
+    if (pGenomeParams.probAddDirectLink.shouldMutate(level)) {
+        addDirectLink(innovations);
+    }
+    if (pGenomeParams.probDisableLink.shouldMutate(level) && !links.empty()) {
+        disableLink();
+    }
+    if (pGenomeParams.probAddNewNeuron.shouldMutate(level) && !links.empty()) {
+        addNewNeuron(innovations);
+    }
+    if (pGenomeParams.probWeightMut.shouldMutate(level)) {
+        mutateWeights(mutationLevel);
+    }
+    if (pGenomeParams.probActivationMut.shouldMutate(level)) {
+        mutateActivationResponse(mutationLevel);
+    }
     return *this;
 }
 
@@ -67,7 +87,7 @@ Genome* GenomeBuilder::build() {
     return new Genome(pGenomeParams, genomeId, neurons, links, generation);
 }
 
-void GenomeBuilder::createNewLink(Innovations* innovations) {
+void GenomeBuilder::addNewLink(Innovations* innovations) {
     random_device rd;
     mt19937 gen(rd());
     
@@ -88,8 +108,7 @@ void GenomeBuilder::createNewLink(Innovations* innovations) {
             
             // Check if this connection already exists
             NeuronPair pair{from.first, to.first};
-            InnovationId innovId = innovations->checkNewLink(pair);
-            if (links.find(innovId) == links.end()) {
+            if (!innovations->checkLink(pair)) {
                 validConnections.push_back({&from.second, &to.second});
             }
         }
@@ -103,7 +122,7 @@ void GenomeBuilder::createNewLink(Innovations* innovations) {
     
     // Create the new link
     NeuronPair pair{from->neuronId, to->neuronId};
-    InnovationId innovId = innovations->checkNewLink(pair);
+    InnovationId innovId = innovations->checkOrAddLink(pair);
     
     normal_distribution<float> weightDist(0.0f, pGenomeParams.wRange);
     Link link(
@@ -117,7 +136,7 @@ void GenomeBuilder::createNewLink(Innovations* innovations) {
     links.emplace(innovId, link);
 }
 
-void GenomeBuilder::createLoopLink(Innovations* innovations) {
+void GenomeBuilder::addLoopLink(Innovations* innovations) {
     random_device rd;
     mt19937 gen(rd());
     
@@ -135,13 +154,13 @@ void GenomeBuilder::createLoopLink(Innovations* innovations) {
     
     // Create the loopback link
     NeuronPair pair{neuron->neuronId, neuron->neuronId};
-    InnovationId innovId = innovations->checkNewLink(pair);
+    InnovationId innovId = innovations->checkOrAddLink(pair);
     
     Link loopLink(innovId, 0.0f, false, neuron->neuronId, neuron->neuronId, true);
     links.emplace(innovId, loopLink);
 }
 
-void GenomeBuilder::createDirectLink(Innovations* innovations) {
+void GenomeBuilder::addDirectLink(Innovations* innovations) {
     random_device rd;
     mt19937 gen(rd());
     
@@ -159,8 +178,7 @@ void GenomeBuilder::createDirectLink(Innovations* innovations) {
     for (const auto* input : inputNeurons) {
         for (const auto* output : outputNeurons) {
             NeuronPair pair{input->neuronId, output->neuronId};
-            InnovationId innovId = innovations->checkNewLink(pair);
-            if (links.find(innovId) == links.end())
+            if (!innovations->checkLink(pair))
                 validConnections.push_back({input, output});
         }
     }
@@ -173,7 +191,7 @@ void GenomeBuilder::createDirectLink(Innovations* innovations) {
     
     // Create the direct link
     NeuronPair pair{input->neuronId, output->neuronId};
-    InnovationId innovId = innovations->checkNewLink(pair);
+    InnovationId innovId = innovations->checkOrAddLink(pair);
     
     normal_distribution<float> weightDist(0.0f, pGenomeParams.wRange);
     Link link(innovId, weightDist(gen), false, input->neuronId, output->neuronId, false);
@@ -199,7 +217,7 @@ void GenomeBuilder::disableLink() {
     }
 }
 
-void GenomeBuilder::createNewNeuron(Innovations* innovations) {
+void GenomeBuilder::addNewNeuron(Innovations* innovations) {
     random_device rd;
     mt19937 gen(rd());
     
@@ -249,22 +267,19 @@ void GenomeBuilder::createNewNeuron(Innovations* innovations) {
             
             // Get innovation IDs for the new neuron and links
             NeuronPair pair{from.neuronId, to.neuronId};
-            auto [link1InnovId, splitNeuronId, link2InnovId] = innovations->checkNewSplit(pair);
+            auto [link1InnovId, splitNeuronId, link2InnovId] = innovations->checkOrAddSplit(pair);
             
             // Create the new neuron at the midpoint
             Vector2 midPoint = {
                 (from.position.x + to.position.x) / 2.0f,
                 (from.position.y + to.position.y) / 2.0f
-            };
-            
-            // Default activation curve value (could be a parameter)
-            float defaultActivationCurve = 1.0f;
+            };  
             
             Neuron splitNeuron(
                 splitNeuronId,
                 HIDDEN,
                 midPoint,
-                defaultActivationCurve,
+                pGenomeParams.defaultActivationCurve,
                 false
             );
             
@@ -361,8 +376,8 @@ GenomeBuilder Genome::cloneBuilder() const {
     return builder;
 }
 
-std::vector<InnovationId> Genome::getEnabledInnovs() const {
-    std::vector<InnovationId> enabledInnovs;
+vector<InnovationId> Genome::getEnabledInnovs() const {
+    vector<InnovationId> enabledInnovs;
     for (const auto& [id, link] : links) {
         if (link.isEnabled) {
             enabledInnovs.push_back(link.innovationId);
@@ -391,6 +406,7 @@ float Genome::getCompatibilityScore(const Genome& other) const {
     allInnovs.insert(allInnovs.end(), myInnovs.begin(), myInnovs.end());
     allInnovs.insert(allInnovs.end(), otherInnovs.begin(), otherInnovs.end());
     sort(allInnovs.begin(), allInnovs.end());
+    allInnovs.erase(unique(allInnovs.begin(), allInnovs.end()), allInnovs.end());
     
     // Calculate statistics
     size_t numMatched = 0, numDisjoint = 0, numExcess = 0;

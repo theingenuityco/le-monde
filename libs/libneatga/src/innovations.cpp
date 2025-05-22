@@ -29,7 +29,7 @@ InnovationId Innovations::storeLink(NeuronPair key) {
     }
 }
 
-SplitGroup Innovations::checkNewSplit(NeuronPair key) {
+SplitGroup Innovations::checkOrAddSplit(NeuronPair key) {
     auto it = splitsDb.find(key);
     if (it != splitsDb.end()) {
         return it->second;
@@ -45,7 +45,11 @@ SplitGroup Innovations::checkNewSplit(NeuronPair key) {
     }
 }
 
-InnovationId Innovations::checkNewLink(NeuronPair key) {
+bool Innovations::checkSplit(NeuronPair key) {
+    return splitsDb.find(key) != splitsDb.end();
+}
+
+InnovationId Innovations::checkOrAddLink(NeuronPair key) {
     auto it = linksDb.find(key);
     if (it != linksDb.end()) {
         return it->second;
@@ -53,3 +57,9 @@ InnovationId Innovations::checkNewLink(NeuronPair key) {
         return storeLink(key);
     }
 }
+
+bool Innovations::checkLink(NeuronPair key) {
+    return linksDb.find(key) != linksDb.end();
+}
+
+

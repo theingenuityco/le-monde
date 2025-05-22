@@ -34,16 +34,16 @@ TEST_F(InnovationsTest, StoreAndCheckLink) {
     NeuronId toId = innovations->storeNeuron(OUTPUT);
 
     // First link should get innovation ID 1
-    InnovationId firstLinkId = innovations->checkNewLink(NeuronPair{fromId, toId});
+    InnovationId firstLinkId = innovations->checkOrAddLink(NeuronPair{fromId, toId});
     EXPECT_EQ(firstLinkId, 1);
 
     // Same link should return same innovation ID
-    InnovationId sameLinkId = innovations->checkNewLink(NeuronPair{fromId, toId});
+    InnovationId sameLinkId = innovations->checkOrAddLink(NeuronPair{fromId, toId});
     EXPECT_EQ(sameLinkId, 1);
 
     // Different link should get new innovation ID
     NeuronId newToId = innovations->storeNeuron(OUTPUT);
-    InnovationId newLinkId = innovations->checkNewLink(NeuronPair{fromId, newToId});
+    InnovationId newLinkId = innovations->checkOrAddLink(NeuronPair{fromId, newToId});
     EXPECT_EQ(newLinkId, 2);
 }
 
@@ -53,13 +53,13 @@ TEST_F(InnovationsTest, CheckNewSplit) {
     NeuronId toId = innovations->storeNeuron(OUTPUT);
 
     // First split should create new neuron and links
-    auto [link1Id, splitNeuronId, link2Id] = innovations->checkNewSplit(NeuronPair{fromId, toId});
+    auto [link1Id, splitNeuronId, link2Id] = innovations->checkOrAddSplit(NeuronPair{fromId, toId});
     EXPECT_EQ(link1Id, 1);
     EXPECT_EQ(splitNeuronId, 3);  // Should be the third neuron (after input and output)
     EXPECT_EQ(link2Id, 2);
 
     // Same split should return same IDs
-    auto [sameLink1Id, sameSplitNeuronId, sameLink2Id] = innovations->checkNewSplit(NeuronPair{fromId, toId});
+    auto [sameLink1Id, sameSplitNeuronId, sameLink2Id] = innovations->checkOrAddSplit(NeuronPair{fromId, toId});
     EXPECT_EQ(sameLink1Id, link1Id);
     EXPECT_EQ(sameSplitNeuronId, splitNeuronId);
     EXPECT_EQ(sameLink2Id, link2Id);
@@ -71,13 +71,13 @@ TEST_F(InnovationsTest, MultipleSplits) {
     NeuronId toId = innovations->storeNeuron(OUTPUT);
 
     // First split
-    auto [link1Id1, splitNeuronId1, link2Id1] = innovations->checkNewSplit(NeuronPair{fromId, toId});
+    auto [link1Id1, splitNeuronId1, link2Id1] = innovations->checkOrAddSplit(NeuronPair{fromId, toId});
     
     // Split the first link
-    auto [link1Id2, splitNeuronId2, link2Id2] = innovations->checkNewSplit(NeuronPair{fromId, splitNeuronId1});
+    auto [link1Id2, splitNeuronId2, link2Id2] = innovations->checkOrAddSplit(NeuronPair{fromId, splitNeuronId1});
     
     // Split the second link
-    auto [link1Id3, splitNeuronId3, link2Id3] = innovations->checkNewSplit(NeuronPair{splitNeuronId1, toId});
+    auto [link1Id3, splitNeuronId3, link2Id3] = innovations->checkOrAddSplit(NeuronPair{splitNeuronId1, toId});
 
     // Verify all innovation IDs are unique
     EXPECT_NE(link1Id1, link1Id2);
@@ -86,38 +86,42 @@ TEST_F(InnovationsTest, MultipleSplits) {
     EXPECT_NE(link2Id2, link2Id3);
 }
 
-// Test neuron database
-TEST_F(InnovationsTest, NeuronDatabase) {
-    NeuronId neuronId = innovations->storeNeuron(INPUT);
-    // Note: We need to add a getter for neuronDb to make this test work
-    // For now, we can verify the neuron was stored by checking its ID
-    EXPECT_EQ(neuronId, 1);
-}
-
-// Test links database
-TEST_F(InnovationsTest, LinksDatabase) {
-    NeuronId fromId = innovations->storeNeuron(INPUT);
-    NeuronId toId = innovations->storeNeuron(OUTPUT);
-    InnovationId linkId = innovations->checkNewLink(NeuronPair{fromId, toId});
-    
-    // Verify the link was stored by checking its ID
-    InnovationId sameLinkId = innovations->checkNewLink(NeuronPair{fromId, toId});
-    EXPECT_EQ(sameLinkId, linkId);
-}
-
-// Test splits database
-TEST_F(InnovationsTest, SplitsDatabase) {
+// Test link checking
+TEST_F(InnovationsTest, CheckLink) {
     NeuronId fromId = innovations->storeNeuron(INPUT);
     NeuronId toId = innovations->storeNeuron(OUTPUT);
     
-    // First split
-    auto [link1Id1, splitNeuronId1, link2Id1] = innovations->checkNewSplit(NeuronPair{fromId, toId});
+    // Link shouldn't exist initially
+    EXPECT_FALSE(innovations->checkLink(NeuronPair{fromId, toId}));
     
-    // Same split should return same data
-    auto [link1Id2, splitNeuronId2, link2Id2] = innovations->checkNewSplit(NeuronPair{fromId, toId});
-    EXPECT_EQ(link1Id1, link1Id2);
-    EXPECT_EQ(splitNeuronId1, splitNeuronId2);
-    EXPECT_EQ(link2Id1, link2Id2);
+    // Add the link
+    innovations->checkOrAddLink(NeuronPair{fromId, toId});
+    
+    // Link should exist now
+    EXPECT_TRUE(innovations->checkLink(NeuronPair{fromId, toId}));
+    
+    // Different link should not exist
+    NeuronId newToId = innovations->storeNeuron(OUTPUT);
+    EXPECT_FALSE(innovations->checkLink(NeuronPair{fromId, newToId}));
+}
+
+// Test split checking
+TEST_F(InnovationsTest, CheckSplit) {
+    NeuronId fromId = innovations->storeNeuron(INPUT);
+    NeuronId toId = innovations->storeNeuron(OUTPUT);
+    
+    // Split shouldn't exist initially
+    EXPECT_FALSE(innovations->checkSplit(NeuronPair{fromId, toId}));
+    
+    // Add the split
+    innovations->checkOrAddSplit(NeuronPair{fromId, toId});
+    
+    // Split should exist now
+    EXPECT_TRUE(innovations->checkSplit(NeuronPair{fromId, toId}));
+    
+    // Different split should not exist
+    NeuronId newToId = innovations->storeNeuron(OUTPUT);
+    EXPECT_FALSE(innovations->checkSplit(NeuronPair{fromId, newToId}));
 }
 
 // Test neuron count increment
@@ -137,23 +141,23 @@ TEST_F(InnovationsTest, DuplicateLink) {
     NeuronId fromId = innovations->storeNeuron(INPUT);
     NeuronId toId = innovations->storeNeuron(OUTPUT);
     
-    InnovationId firstLinkId = innovations->checkNewLink(NeuronPair{fromId, toId});
-    InnovationId secondLinkId = innovations->checkNewLink(NeuronPair{fromId, toId});
+    InnovationId firstLinkId = innovations->checkOrAddLink(NeuronPair{fromId, toId});
+    InnovationId secondLinkId = innovations->checkOrAddLink(NeuronPair{fromId, toId});
     
     EXPECT_EQ(firstLinkId, secondLinkId);
 }
 
 // Test duplicate split handling
 TEST_F(InnovationsTest, DuplicateSplit) {
-        NeuronId fromId = innovations->storeNeuron(INPUT);
-        NeuronId toId = innovations->storeNeuron(OUTPUT);
-        
-        // First split
-        auto [link1Id1, splitNeuronId1, link2Id1] = innovations->checkNewSplit(NeuronPair{fromId, toId});
-        
-        // Same split should return same data
-        auto [link1Id2, splitNeuronId2, link2Id2] = innovations->checkNewSplit(NeuronPair{fromId, toId});
-        EXPECT_EQ(link1Id1, link1Id2);
-        EXPECT_EQ(splitNeuronId1, splitNeuronId2);
-        EXPECT_EQ(link2Id1, link2Id2);
-    }
+    NeuronId fromId = innovations->storeNeuron(INPUT);
+    NeuronId toId = innovations->storeNeuron(OUTPUT);
+    
+    // First split
+    auto [link1Id1, splitNeuronId1, link2Id1] = innovations->checkOrAddSplit(NeuronPair{fromId, toId});
+    
+    // Same split should return same data
+    auto [link1Id2, splitNeuronId2, link2Id2] = innovations->checkOrAddSplit(NeuronPair{fromId, toId});
+    EXPECT_EQ(link1Id1, link1Id2);
+    EXPECT_EQ(splitNeuronId1, splitNeuronId2);
+    EXPECT_EQ(link2Id1, link2Id2);
+}

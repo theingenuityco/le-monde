@@ -80,11 +80,25 @@ class Innovations {
         /// gets returned. Else the id's of the already existing links and neurons are returned
         /// @param key The NeuronPair representing the connection to check
         /// @return A SplitGroup containing the innovation IDs and neuron ID
-        SplitGroup checkNewSplit(NeuronPair key);
+        SplitGroup checkOrAddSplit(NeuronPair key);
 
         /// Checks if a link between from neuron and to neuron has been created already, if so, return it's innovation id, else
         /// return the innovation id of the already existing link
         /// @param key The NeuronPair representing the connection to check
         /// @return The innovation ID for the link
-        InnovationId checkNewLink(NeuronPair key);
+        InnovationId checkOrAddLink(NeuronPair key);
+
+        /// Checks if a link between from neuron and to neuron has been created already. If returns true else false
+        /// @param key The NeuronPair representing the connection to check
+        /// @return true if the link has been created before, else false
+        bool checkLink(NeuronPair key);
+
+        /// Checks if a link between from neuron and to neuron has been split before,
+        /// if so, return true, else return false
+        /// @param key The NeuronPair representing the connection to check
+        /// @return true if the link has been split before, else false
+        bool checkSplit(NeuronPair key);
+
+
+
 };

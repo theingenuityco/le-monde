@@ -13,10 +13,15 @@ protected:
         .numHidden = 0,
         .maxNeurons = 10,
         .maxLinks = 20,
-        .probAddLink = Mutation(0.3, 0.5),
+        .probAddNewNeuron = Mutation(0.3, 0.5),
+        .probActivationMut = Mutation(0.3, 0.5),
+        .probAddNewLink = Mutation(0.3, 0.5),
+        .probDisableLink = Mutation(0.3, 0.5),
+        .probAddLoopLink = Mutation(0.3, 0.5),
+        .probAddDirectLink = Mutation(0.3, 0.5),
         .probWeightMut = Mutation(0.3, 0.5),
         .probWeightReplaced = Mutation(0.3, 0.5),
-        .probActivationMut = Mutation(0.3, 0.5),
+        .defaultActivationCurve = 1.0,
         .wRange = 1.0,
         .weightShiftDeviation = 0.5,
         .activationShiftDeviation = 0.5,
@@ -50,19 +55,19 @@ protected:
         // Add input neurons
         for (size_t i = 0; i < params.numInputs; i++) {
             NeuronId neuronId = innovations->storeNeuron(INPUT);
-            Neuron neuron(neuronId, INPUT, {0.0f, static_cast<float>(i)}, 1.0f, false);
+            Neuron neuron(neuronId, INPUT, {0.0f, static_cast<float>(i)}, params.defaultActivationCurve, false);
             builder.addNeuron(neuron);
         }
         
         // Add bias neuron
         NeuronId biasId = innovations->storeNeuron(BIAS);
-        Neuron biasNeuron(biasId, BIAS, {0.0f, static_cast<float>(params.numInputs)}, 1.0f, false);
+        Neuron biasNeuron(biasId, BIAS, {0.0f, static_cast<float>(params.numInputs)}, params.defaultActivationCurve, false);
         builder.addNeuron(biasNeuron);
         
         // Add output neurons
         for (size_t i = 0; i < params.numOutputs; i++) {
             NeuronId neuronId = innovations->storeNeuron(OUTPUT);
-            Neuron neuron(neuronId, OUTPUT, {1.0f, static_cast<float>(i)}, 1.0f, false);
+            Neuron neuron(neuronId, OUTPUT, {1.0f, static_cast<float>(i)}, params.defaultActivationCurve, false);
             builder.addNeuron(neuron);
         }
         
@@ -93,7 +98,7 @@ TEST_F(GenomeTest, GenomeBuilderOperations) {
     
     // Add a neuron
     NeuronId neuronId = innovations->storeNeuron(INPUT);
-    Neuron neuron(neuronId, INPUT, {0.0f, 0.0f}, 1.0f, false);
+    Neuron neuron(neuronId, INPUT, {0.0f, 0.0f}, params.defaultActivationCurve, false);
     builder.addNeuron(neuron);
     
     // Set genome ID and generation
@@ -119,7 +124,7 @@ TEST_F(GenomeTest, GenomeCloning) {
     // Add a link between input and output neurons
     NeuronId inputId = innovations->storeNeuron(INPUT);
     NeuronId outputId = innovations->storeNeuron(OUTPUT);
-    InnovationId linkId = innovations->checkNewLink(NeuronPair{inputId, outputId});
+    InnovationId linkId = innovations->checkOrAddLink(NeuronPair{inputId, outputId});
     Link link(linkId, 0.5f, false, inputId, outputId, false);
     
     GenomeBuilder builder = original->cloneBuilder();
@@ -224,10 +229,10 @@ TEST_F(GenomeTest, GenomeCrossover) {
     }
     
     // Create links between existing neurons
-    InnovationId linkId1 = innovations->checkNewLink(NeuronPair{inputId1, outputId1});
+    InnovationId linkId1 = innovations->checkOrAddLink(NeuronPair{inputId1, outputId1});
     Link link1(linkId1, 0.5f, false, inputId1, outputId1, false);
     
-    InnovationId linkId2 = innovations->checkNewLink(NeuronPair{inputId2, outputId2});
+    InnovationId linkId2 = innovations->checkOrAddLink(NeuronPair{inputId2, outputId2});
     Link link2(linkId2, 0.7f, false, inputId2, outputId2, false);
     
     // Add links to the genomes
@@ -282,7 +287,7 @@ TEST_F(GenomeTest, GenomeCompatibilityScoring) {
     // Add the same link to both genomes
     NeuronId inputId = innovations->storeNeuron(INPUT);
     NeuronId outputId = innovations->storeNeuron(OUTPUT);
-    InnovationId linkId = innovations->checkNewLink(NeuronPair{inputId, outputId});
+    InnovationId linkId = innovations->checkOrAddLink(NeuronPair{inputId, outputId});
     Link link(linkId, 0.5f, false, inputId, outputId, false);
     
     GenomeBuilder builder1 = genome1->cloneBuilder();
@@ -304,7 +309,7 @@ TEST_F(GenomeTest, GenomeCompatibilityScoring) {
     
     NeuronId inputId3 = innovations->storeNeuron(INPUT);
     NeuronId outputId3 = innovations->storeNeuron(OUTPUT);
-    InnovationId linkId3 = innovations->checkNewLink(NeuronPair{inputId3, outputId3});
+    InnovationId linkId3 = innovations->checkOrAddLink(NeuronPair{inputId3, outputId3});
     Link link3(linkId3, 0.7f, false, inputId3, outputId3, false);
     
     GenomeBuilder builder3 = genome3->cloneBuilder();
@@ -341,7 +346,7 @@ TEST_F(GenomeTest, GenomeUtilityFunctions) {
     // Test enabled innovations
     NeuronId inputId = innovations->storeNeuron(INPUT);
     NeuronId outputId = innovations->storeNeuron(OUTPUT);
-    InnovationId linkId = innovations->checkNewLink(NeuronPair{inputId, outputId});
+    InnovationId linkId = innovations->checkOrAddLink(NeuronPair{inputId, outputId});
     Link link(linkId, 0.5f, false, inputId, outputId, true); // Enabled link
     
     GenomeBuilder builder = genome->cloneBuilder();

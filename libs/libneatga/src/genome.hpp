@@ -27,14 +27,27 @@ struct GenomeParams {
     /// Maximum number of links allowed in the network
     size_t maxLinks;
 
+
+    /// Probability of adding a new neuron
+    Mutation probAddNewNeuron;
+    /// Probability of mutating a neuron's activation function
+    Mutation probActivationMut;
     /// Probability of adding a new link
-    Mutation probAddLink;
+    Mutation probAddNewLink;
+    /// Probability of disabling a link
+    Mutation probDisableLink;
+    /// Probability for a loop link
+    Mutation probAddLoopLink;
+    /// Probability of adding a direct link
+    Mutation probAddDirectLink;
     /// Probability of mutating a link's weight
     Mutation probWeightMut;
     /// Probability of replacing a link's weight
     Mutation probWeightReplaced;
-    /// Probability of mutating a neuron's activation function
-    Mutation probActivationMut;
+
+
+    /// Default activation function
+    double defaultActivationCurve;
 
     /// Range of possible weight values
     double wRange;
@@ -189,18 +202,18 @@ public:
 
     /// Attempts to create a new valid link between two neurons, if possible
     /// @param innovations The innovations database to track new links
-    void createNewLink(Innovations* innovations);
+    void addNewLink(Innovations* innovations);
     /// Attempts to create a loop link (self-connection) for a valid neuron
     /// @param innovations The innovations database to track new links
-    void createLoopLink(Innovations* innovations);
+    void addLoopLink(Innovations* innovations);
     /// Attempts to create a direct connection from an input/bias neuron to an output neuron
     /// @param innovations The innovations database to track new links
-    void createDirectLink(Innovations* innovations);
+    void addDirectLink(Innovations* innovations);
     /// Randomly disables an enabled link in the builder
     void disableLink();
     /// Attempts to split an existing link by inserting a new neuron and two new links
     /// @param innovations The innovations database to track new neurons and links
-    void createNewNeuron(Innovations* innovations);
+    void addNewNeuron(Innovations* innovations);
     /// Mutates the weights of the links in the builder according to mutation rates
     /// @param mutationLevel The level of mutation to apply (LOW or HIGH)
     void mutateWeights(const MutationLevel* mutationLevel);
