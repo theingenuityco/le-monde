@@ -17,6 +17,7 @@ set(TEST_SOURCES
     src/link.test.cpp
     src/innovations.test.cpp
     src/mutation.test.cpp
+    src/genome.test.cpp
 )
 
 project(NeatGa)
