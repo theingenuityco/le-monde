@@ -9,6 +9,7 @@ set(SOURCES
     src/innovations.cpp
     src/mutation.cpp
     src/genome.cpp
+    src/neural_net.cpp
 )
 
 set(TEST_SOURCES
@@ -18,6 +19,7 @@ set(TEST_SOURCES
     src/innovations.test.cpp
     src/mutation.test.cpp
     src/genome.test.cpp
+    src/neural_net.test.cpp
 )
 
 project(NeatGa)

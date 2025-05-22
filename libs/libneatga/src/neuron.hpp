@@ -39,6 +39,10 @@ class Neuron {
         /// Set to true if this neuron has a link that connects back to itself
         bool isLoopback;
 
+        /// Default constructor required for unordered_map
+        Neuron() : neuronId(0), neuronType(INPUT), position(raylib::Vector2{0.0f, 0.0f}), 
+                   activationCurve(1.0f), isLoopback(false) {}
+
         /// Generate a new neuron
         /// @param neuronId The unique identifier for this neuron
         /// @param neuronType The type of neuron (INPUT, HIDDEN, or OUTPUT)
