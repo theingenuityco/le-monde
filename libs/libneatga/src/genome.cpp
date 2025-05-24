@@ -30,8 +30,6 @@ using NeuronType = enum NeuronType;
 
 // Define static members
 const GenomeParams genomeParamsInstance = GenomeParams {
-    .numInputs = 3,
-    .numOutputs = 2,
     .probAddNewNeuron = Mutation(0.05, 0.15),
     .probActivationMut = Mutation(0.05, 0.05),
     .probAddNewLink = Mutation(0.1, 0.3),
@@ -273,7 +271,13 @@ void GenomeBuilder::addNewNeuron(Innovations* innovations) {
         
         // Check for chaining prevention if needed
         if (genomeParams.preventChaining) {
-            size_t hiddenCount = neurons.size() - genomeParams.numInputs - genomeParams.numOutputs - 1;
+            size_t numInputs = 0;
+            size_t numOutputs = 0;
+            for (const auto& [id, neuron] : neurons) {
+                if (neuron.neuronType == INPUT) numInputs++;
+                else if (neuron.neuronType == OUTPUT) numOutputs++;
+            }
+            size_t hiddenCount = neurons.size() - numInputs - numOutputs - 1; // -1 for bias
             if (hiddenCount < genomeParams.chainThreshold) {
                 if (fmod(from.position.x, 1.0f) + fmod(to.position.x, 1.0f) != 0.0f) {
                     continue;

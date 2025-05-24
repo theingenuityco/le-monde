@@ -32,10 +32,10 @@ class Link {
         /// @param isLooplink Whether this is a self-connection
         Link(
             InnovationId& innovationId,
-            float weight,
-            bool isFeedback,
             NeuronId fromNeuronId,
             NeuronId toNeuronId,
+            float weight,
+            bool isFeedback,
             bool isLooplink
         );
 

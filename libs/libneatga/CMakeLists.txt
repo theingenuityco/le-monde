@@ -11,6 +11,7 @@ set(SOURCES
     src/genome.cpp
     src/neural_net.cpp
     src/species.cpp
+    src/genetic_algo.cpp
 )
 
 set(TEST_SOURCES

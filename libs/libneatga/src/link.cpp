@@ -2,10 +2,10 @@
 
 Link::Link(
     InnovationId& innovationId,
-    float weight,
-    bool isFeedback,
     NeuronId fromNeuronId,
     NeuronId toNeuronId,
+    float weight,
+    bool isFeedback,
     bool isLooplink 
 ) : innovationId(innovationId),
     weight(weight),
