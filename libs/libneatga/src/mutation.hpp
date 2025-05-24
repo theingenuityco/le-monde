@@ -14,22 +14,22 @@ enum class MutationLevel {
 class Mutation {
     public:
         /// The mutation value used for low-intensity mutations
-        double value_low;
+        const double value_low;
         /// The mutation value used for high-intensity mutations
-        double value_high;
+        const double value_high;
 
         /// Creates a new Mutation instance with specified values for both mutation levels
         /// @param value_low The mutation value for low-intensity mutations
         /// @param value_high The mutation value for high-intensity mutations
-        Mutation(double value_low, double value_high);
+        Mutation(const double value_low, const double value_high);
 
         /// Returns the appropriate mutation value based on the specified mutation level
         /// @param level The mutation level (LOW or HIGH) to get the value for
         /// @return The mutation value corresponding to the specified level
-        double getValue(MutationLevel level);
+        double getValue(MutationLevel level) const;
 
         /// Determines whether a mutation should occur based on the mutation level
         /// @param level The mutation level to check
         /// @return true if a mutation should occur, false otherwise
-        bool shouldMutate(MutationLevel level);
+        bool shouldMutate(MutationLevel level) const;
 };

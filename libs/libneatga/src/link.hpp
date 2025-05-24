@@ -9,7 +9,7 @@
 class Link {
     public:
         /// The innovation id of the link
-        InnovationId innovationId;
+        InnovationId& innovationId;
         /// The weight of the link
         float weight;
         /// The id of the neuron the link connects from
@@ -31,7 +31,7 @@ class Link {
         /// @param toNeuronId The target neuron's ID
         /// @param isLooplink Whether this is a self-connection
         Link(
-            InnovationId innovationId,
+            InnovationId& innovationId,
             float weight,
             bool isFeedback,
             NeuronId fromNeuronId,

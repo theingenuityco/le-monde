@@ -46,7 +46,7 @@ struct SplitGroup {
 /// output neuron has never before been split in any other genome, this is a new
 /// innovation, and so is the neuron that was created in the split.
 class Innovations {
-    private:
+    public:
         /// The current id's for new neurons and links
         size_t innovationCount;
         size_t neuronCount;
@@ -61,12 +61,6 @@ class Innovations {
         /// neuron_id's and innovation_id of the new links and neurons
         std::unordered_map<NeuronPair, SplitGroup, NeuronPairHash> splitsDb;
 
-        /// Stores a new link and returns it's innovation id
-        /// @param key The NeuronPair representing the connection
-        /// @return The innovation ID for the new link
-        InnovationId storeLink(NeuronPair key);
-
-    public:
         /// Creates a new Innovations instance
         Innovations();
 
@@ -74,6 +68,11 @@ class Innovations {
         /// @param neuronType The type of neuron to store
         /// @return The ID assigned to the new neuron
         NeuronId storeNeuron(NeuronType neuronType);
+
+        /// Stores a new link and returns it's innovation id
+        /// @param key The NeuronPair representing the connection
+        /// @return The innovation ID for the new link
+        InnovationId storeLink(NeuronPair key);
 
         /// Checks if a link between from neuron and to neuron has been split before,
         /// if not, new id's are created for the new links and neuron, and this split data
@@ -98,7 +97,4 @@ class Innovations {
         /// @param key The NeuronPair representing the connection to check
         /// @return true if the link has been split before, else false
         bool checkSplit(NeuronPair key);
-
-
-
 };

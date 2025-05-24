@@ -10,6 +10,7 @@ set(SOURCES
     src/mutation.cpp
     src/genome.cpp
     src/neural_net.cpp
+    src/species.cpp
 )
 
 set(TEST_SOURCES

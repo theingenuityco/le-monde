@@ -17,67 +17,59 @@ typedef unsigned int GenomeId;
 /// Parameters that control the behavior of genomes and their mutations
 struct GenomeParams {
     /// Number of input neurons in the network
-    size_t numInputs;
+    const size_t numInputs;
     /// Number of output neurons in the network
-    size_t numOutputs;
-    /// Number of hidden neurons in the network
-    size_t numHidden;
-    /// Maximum number of neurons allowed in the network
-    size_t maxNeurons;
-    /// Maximum number of links allowed in the network
-    size_t maxLinks;
-
+    const size_t numOutputs;
 
     /// Probability of adding a new neuron
-    Mutation probAddNewNeuron;
+    const Mutation probAddNewNeuron;
     /// Probability of mutating a neuron's activation function
-    Mutation probActivationMut;
+    const Mutation probActivationMut;
     /// Probability of adding a new link
-    Mutation probAddNewLink;
+    const Mutation probAddNewLink;
     /// Probability of disabling a link
-    Mutation probDisableLink;
+    const Mutation probDisableLink;
     /// Probability for a loop link
-    Mutation probAddLoopLink;
+    const Mutation probAddLoopLink;
     /// Probability of adding a direct link
-    Mutation probAddDirectLink;
+    const Mutation probAddDirectLink;
     /// Probability of mutating a link's weight
-    Mutation probWeightMut;
+    const Mutation probWeightMut;
     /// Probability of replacing a link's weight
-    Mutation probWeightReplaced;
-
+    const Mutation probWeightReplaced;
 
     /// Default activation function
-    double defaultActivationCurve;
+    const double defaultActivationCurve;
 
     /// Range of possible weight values
-    double wRange;
+    const double wRange;
     /// Standard deviation for weight shifts during mutation
-    double weightShiftDeviation;
+    const double weightShiftDeviation;
     /// Standard deviation for activation function shifts during mutation
-    double activationShiftDeviation;
+    const double activationShiftDeviation;
 
     /// Coefficient for excess genes in compatibility calculation
-    double coeffExcess;
+    const double coeffExcess;
     /// Coefficient for disjoint genes in compatibility calculation
-    double coeffDisjoint;
-    /// Coefficient for weight differences in compatibility calculation
-    double coeffWeight;
+    const double coeffDisjoint;
     /// Coefficient for matched genes in compatibility calculation
-    double coeffMatched;
+    const double coeffMatched;
     /// Threshold for species compatibility
-    double speciesBoundary;
+    const double speciesBoundary;
 
     /// Number of attempts to find a suitable link for splitting
-    size_t numTriesFindLink;
+    const size_t numTriesFindLink;
     /// Probability of swapping genes during crossover
-    double geneSwapRate;
+    const double geneSwapRate;
     /// Whether to prevent feedback connections
-    bool noFeedback;
+    const bool noFeedback;
     /// Whether to prevent chaining of hidden neurons
-    bool preventChaining;
+    const bool preventChaining;
     /// Threshold for chaining prevention
-    size_t chainThreshold;
+    const size_t chainThreshold;
 };
+
+
 
 /// The Genome class encodes the neurons and links that make up a Neural Network.
 /// It provides the functionality to mutate itself, make a copy of itself and all its
@@ -86,7 +78,7 @@ struct GenomeParams {
 class Genome {
 public:
     /// NEAT parameters that control mutation rates, network structure, and evolution settings
-    GenomeParams& pGenomeParams;
+    static const GenomeParams& genomeParams;
     /// Unique identifier for the genome, incremented for each new genome created
     GenomeId genomeId;
     /// Collection of neurons in the network, mapped by their unique IDs
@@ -103,20 +95,18 @@ public:
     /// Returns a blank GenomeBuilder for constructing a new genome
     /// @param params The NEAT parameters to use for the new genome
     /// @return A new GenomeBuilder instance
-    static GenomeBuilder builder(GenomeParams& pGenomeParams);
+    static GenomeBuilder builder();
     
     /// Returns the innovation IDs of all enabled links in the genome
     /// @return Vector of innovation IDs for enabled links
     std::vector<InnovationId> getEnabledInnovs() const;
 
     /// Creates a new Genome from the given parameters, neurons, links, and generation
-    /// @param pGenomeParams The NEAT parameters for this genome
     /// @param genomeId The unique identifier for this genome
     /// @param neurons The collection of neurons in the network
     /// @param links The collection of links in the network
     /// @param generation The generation number this genome belongs to
     Genome(
-        GenomeParams& pGenomeParams,
         GenomeId genomeId,
         const std::unordered_map<NeuronId, Neuron>& neurons,
         const std::unordered_map<InnovationId, Link>& links,
@@ -140,34 +130,6 @@ public:
     /// @return A compatibility score between 0 and 1, where 0 means identical and 1 means completely different
     float getCompatibilityScore(const Genome& other) const;
 
-    /// Returns the unique identifier of this genome
-    /// @return The genome's unique identifier
-    GenomeId getId() const { return genomeId; }
-
-    /// Returns the generation number this genome belongs to
-    /// @return The generation number
-    size_t getGeneration() const { return generation; }
-
-    /// Returns the fitness score of this genome
-    /// @return The fitness score
-    float getFitness() const { return fitness; }
-
-    /// Returns the collection of neurons in this genome
-    /// @return Map of neuron IDs to Neuron objects
-    const std::unordered_map<NeuronId, Neuron>& getNeurons() const { return neurons; }
-
-    /// Returns the collection of links in this genome
-    /// @return Map of innovation IDs to Link objects
-    const std::unordered_map<InnovationId, Link>& getLinks() const { return links; }
-
-    /// Sets the fitness score of this genome
-    /// @param fitness The new fitness score to set
-    void setFitness(float fitness) { this->fitness = fitness; }
-
-    /// Sets whether this genome is active in the population
-    /// @param active The new active state to set
-    void setActive(bool active) { this->isActive = active; }
-
     /// Compares two genomes for equality based on their IDs
     /// @param other The genome to compare with
     /// @return true if the genomes have the same ID, false otherwise
@@ -186,7 +148,7 @@ public:
 class GenomeBuilder {
 public:
     /// NEAT parameters that control mutation rates, network structure, and evolution settings
-    GenomeParams& pGenomeParams;
+    static const GenomeParams& genomeParams;
     /// Unique identifier for the genome, incremented for each new genome created
     GenomeId genomeId;
     /// Collection of neurons in the network, mapped by their unique IDs
@@ -202,7 +164,7 @@ public:
 
     /// Attempts to create a new valid link between two neurons, if possible
     /// @param innovations The innovations database to track new links
-    void addNewLink(Innovations* innovations);
+    void addNewLink(Innovations& innovations);
     /// Attempts to create a loop link (self-connection) for a valid neuron
     /// @param innovations The innovations database to track new links
     void addLoopLink(Innovations* innovations);
@@ -223,7 +185,7 @@ public:
 
     /// Creates a new GenomeBuilder with the given parameters
     /// @param params The NEAT parameters to use for this genome
-    GenomeBuilder(GenomeParams& params);
+    GenomeBuilder();
     
     /// Sets the genome ID for the builder
     /// @param genomeId The unique identifier to set

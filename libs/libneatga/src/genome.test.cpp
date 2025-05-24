@@ -10,9 +10,6 @@ protected:
     GenomeTest() : params{
         .numInputs = 3,
         .numOutputs = 2,
-        .numHidden = 0,
-        .maxNeurons = 10,
-        .maxLinks = 20,
         .probAddNewNeuron = Mutation(0.3, 0.5),
         .probActivationMut = Mutation(0.3, 0.5),
         .probAddNewLink = Mutation(0.3, 0.5),
@@ -27,7 +24,6 @@ protected:
         .activationShiftDeviation = 0.5,
         .coeffExcess = 1.0,
         .coeffDisjoint = 1.0,
-        .coeffWeight = 1.0,
         .coeffMatched = 1.0,
         .speciesBoundary = 0.5,
         .numTriesFindLink = 5,
@@ -82,11 +78,11 @@ protected:
 TEST_F(GenomeTest, BasicGenomeCreation) {
     Genome* genome = createBasicGenome(1, 2);
     
-    EXPECT_EQ(genome->getId(), 1);
-    EXPECT_EQ(genome->getGeneration(), 2);
-    EXPECT_EQ(genome->getFitness(), 0.0f);
-    EXPECT_EQ(genome->getNeurons().size(), params.numInputs + params.numOutputs + 1); // +1 for bias
-    EXPECT_EQ(genome->getLinks().size(), 0);
+    EXPECT_EQ(genome->genomeId, 1);
+    EXPECT_EQ(genome->generation, 2);
+    EXPECT_EQ(genome->fitness, 0.0f);
+    EXPECT_EQ(genome->neurons.size(), params.numInputs + params.numOutputs + 1); // +1 for bias
+    EXPECT_EQ(genome->links.size(), 0);
     
     delete genome;
 }
@@ -108,10 +104,10 @@ TEST_F(GenomeTest, GenomeBuilderOperations) {
     Genome* genome = builder.build();
     
     // Verify the genome properties
-    EXPECT_EQ(genome->getId(), 1);
-    EXPECT_EQ(genome->getGeneration(), 2);
-    EXPECT_EQ(genome->getNeurons().size(), 1);
-    EXPECT_EQ(genome->getLinks().size(), 0);
+    EXPECT_EQ(genome->genomeId, 1);
+    EXPECT_EQ(genome->generation, 2);
+    EXPECT_EQ(genome->neurons.size(), 1);
+    EXPECT_EQ(genome->links.size(), 0);
     
     delete genome;
 }
@@ -136,15 +132,15 @@ TEST_F(GenomeTest, GenomeCloning) {
     Genome* clone = cloneBuilder.build();
     
     // Verify the clone has the same properties
-    EXPECT_EQ(clone->getId(), modified->getId());
-    EXPECT_EQ(clone->getGeneration(), modified->getGeneration());
-    EXPECT_EQ(clone->getNeurons().size(), modified->getNeurons().size());
-    EXPECT_EQ(clone->getLinks().size(), modified->getLinks().size());
+    EXPECT_EQ(clone->genomeId, modified->genomeId);
+    EXPECT_EQ(clone->generation, modified->generation);
+    EXPECT_EQ(clone->neurons.size(), modified->neurons.size());
+    EXPECT_EQ(clone->links.size(), modified->links.size());
     
     // Verify the clone has the same neurons
-    for (const auto& [id, neuron] : modified->getNeurons()) {
-        EXPECT_TRUE(clone->getNeurons().contains(id));
-        const Neuron& cloneNeuron = clone->getNeurons().at(id);
+    for (const auto& [id, neuron] : modified->neurons) {
+        EXPECT_TRUE(clone->neurons.contains(id));
+        const Neuron& cloneNeuron = clone->neurons.at(id);
         EXPECT_EQ(cloneNeuron.neuronId, neuron.neuronId);
         EXPECT_EQ(cloneNeuron.neuronType, neuron.neuronType);
         EXPECT_EQ(cloneNeuron.activationCurve, neuron.activationCurve);
@@ -152,9 +148,9 @@ TEST_F(GenomeTest, GenomeCloning) {
     }
     
     // Verify the clone has the same links
-    for (const auto& [id, link] : modified->getLinks()) {
-        EXPECT_TRUE(clone->getLinks().contains(id));
-        const Link& cloneLink = clone->getLinks().at(id);
+    for (const auto& [id, link] : modified->links) {
+        EXPECT_TRUE(clone->links.contains(id));
+        const Link& cloneLink = clone->links.at(id);
         EXPECT_EQ(cloneLink.innovationId, link.innovationId);
         EXPECT_EQ(cloneLink.weight, link.weight);
         EXPECT_EQ(cloneLink.isFeedback, link.isFeedback);
@@ -187,17 +183,17 @@ TEST_F(GenomeTest, GenomeMutation) {
     
     // Verify that the genome has been mutated
     // Note: Since mutations are random, we can only verify that the genome structure is valid
-    EXPECT_GE(mutated->getNeurons().size(), genome->getNeurons().size());
-    EXPECT_GE(mutated->getLinks().size(), genome->getLinks().size());
+    EXPECT_GE(mutated->neurons.size(), genome->neurons.size());
+    EXPECT_GE(mutated->links.size(), genome->links.size());
     
     // Verify that all neurons in the original genome are still present
-    for (const auto& [id, neuron] : genome->getNeurons()) {
-        EXPECT_TRUE(mutated->getNeurons().contains(id));
+    for (const auto& [id, neuron] : genome->neurons) {
+        EXPECT_TRUE(mutated->neurons.contains(id));
     }
     
     // Verify that all links in the original genome are still present
-    for (const auto& [id, link] : genome->getLinks()) {
-        EXPECT_TRUE(mutated->getLinks().contains(id));
+    for (const auto& [id, link] : genome->links) {
+        EXPECT_TRUE(mutated->links.contains(id));
     }
     
     delete genome;
@@ -211,8 +207,8 @@ TEST_F(GenomeTest, GenomeCrossover) {
     Genome* parent2 = createBasicGenome(2, 2);
     
     // Get existing neurons from the genomes
-    const auto& neurons1 = parent1->getNeurons();
-    const auto& neurons2 = parent2->getNeurons();
+    const auto& neurons1 = parent1->neurons;
+    const auto& neurons2 = parent2->neurons;
     
     // Find input and output neurons
     NeuronId inputId1 = 0, outputId1 = 0;
@@ -245,26 +241,26 @@ TEST_F(GenomeTest, GenomeCrossover) {
     Genome* modifiedParent2 = builder2.build();
     
     // Set fitness values to determine which parent is more fit
-    modifiedParent1->setFitness(0.8f);
-    modifiedParent2->setFitness(0.6f);
+    modifiedParent1->fitness = 0.8f;
+    modifiedParent2->fitness = 0.6f;
     
     // Perform crossover
     GenomeBuilder childBuilder = modifiedParent1->crossover(*modifiedParent2);
     Genome* child = childBuilder.build();
     
     // Verify that the child has inherited properties from both parents
-    EXPECT_GE(child->getNeurons().size(), modifiedParent1->getNeurons().size());
-    EXPECT_GE(child->getLinks().size(), 0);
+    EXPECT_GE(child->neurons.size(), modifiedParent1->neurons.size());
+    EXPECT_GE(child->links.size(), 0);
     
     // Verify that all neurons from the more fit parent are present
-    for (const auto& [id, neuron] : modifiedParent1->getNeurons()) {
-        EXPECT_TRUE(child->getNeurons().contains(id));
+    for (const auto& [id, neuron] : modifiedParent1->neurons) {
+        EXPECT_TRUE(child->neurons.contains(id));
     }
     
     // Verify that at least one link from the more fit parent is present
     bool hasLinkFromParent1 = false;
-    for (const auto& [id, link] : modifiedParent1->getLinks()) {
-        if (child->getLinks().contains(id)) {
+    for (const auto& [id, link] : modifiedParent1->links) {
+        if (child->links.contains(id)) {
             hasLinkFromParent1 = true;
             break;
         }
@@ -336,11 +332,11 @@ TEST_F(GenomeTest, GenomeUtilityFunctions) {
     Genome* genome = createBasicGenome(1, 2);
     
     // Test fitness setting and getting
-    genome->setFitness(0.75f);
-    EXPECT_EQ(genome->getFitness(), 0.75f);
+    genome->fitness = 0.75f;
+    EXPECT_EQ(genome->fitness, 0.75f);
     
     // Test active state setting and getting
-    genome->setActive(true);
+    genome->isActive = true;
     EXPECT_TRUE(genome->isActive);
     
     // Test enabled innovations
@@ -362,7 +358,7 @@ TEST_F(GenomeTest, GenomeUtilityFunctions) {
     
     // Test comparison operators
     Genome* genome2 = createBasicGenome(2, 2);
-    genome2->setFitness(0.5f);
+    genome2->fitness = 0.5f;
     
     // Test equality operator
     EXPECT_FALSE(*genome == *genome2);
