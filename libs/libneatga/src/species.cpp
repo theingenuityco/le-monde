@@ -141,7 +141,16 @@ optional<GenomeBuilder> Species::spawnAsex(Innovations& innovations) {
 }
 
 const Genome* Species::getLeader() const {
-    return members.empty() ? nullptr : &members.front();
+    if (members.empty()) return nullptr;
+    
+    // Find the inactive member with highest fitness
+    const Genome* leader = nullptr;
+    for (const auto& member : members) {
+        if (!member.isActive && (!leader || member.fitness > leader->fitness)) {
+            leader = &member;
+        }
+    }
+    return leader;
 }
 
 const Genome* Species::getRep() const {
