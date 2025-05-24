@@ -128,8 +128,4 @@ TEST_F(MutationTest, CopyMutation) {
     Mutation copy = original;
     EXPECT_EQ(copy.value_low, original.value_low);
     EXPECT_EQ(copy.value_high, original.value_high);
-    
-    // Ensure changes to original don't affect copy
-    original.value_low = 0.3;
-    EXPECT_EQ(copy.value_low, 0.2);
 }

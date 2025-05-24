@@ -7,31 +7,7 @@ using namespace std;
 
 class GenomeTest : public ::testing::Test {
 protected:
-    GenomeTest() : params{
-        .numInputs = 3,
-        .numOutputs = 2,
-        .probAddNewNeuron = Mutation(0.3, 0.5),
-        .probActivationMut = Mutation(0.3, 0.5),
-        .probAddNewLink = Mutation(0.3, 0.5),
-        .probDisableLink = Mutation(0.3, 0.5),
-        .probAddLoopLink = Mutation(0.3, 0.5),
-        .probAddDirectLink = Mutation(0.3, 0.5),
-        .probWeightMut = Mutation(0.3, 0.5),
-        .probWeightReplaced = Mutation(0.3, 0.5),
-        .defaultActivationCurve = 1.0,
-        .wRange = 1.0,
-        .weightShiftDeviation = 0.5,
-        .activationShiftDeviation = 0.5,
-        .coeffExcess = 1.0,
-        .coeffDisjoint = 1.0,
-        .coeffMatched = 1.0,
-        .speciesBoundary = 0.5,
-        .numTriesFindLink = 5,
-        .geneSwapRate = 0.5,
-        .noFeedback = false,
-        .preventChaining = false,
-        .chainThreshold = 3
-    } {
+    GenomeTest() {
         // Create innovations tracker
         innovations = new Innovations();
     }
@@ -46,31 +22,30 @@ protected:
     
     // Helper to create a basic genome with input and output neurons
     Genome* createBasicGenome(GenomeId id = 1, size_t generation = 0) {
-        GenomeBuilder builder = Genome::builder(params);
+        GenomeBuilder builder;
         
         // Add input neurons
-        for (size_t i = 0; i < params.numInputs; i++) {
+        for (size_t i = 0; i < 3; i++) {
             NeuronId neuronId = innovations->storeNeuron(INPUT);
-            Neuron neuron(neuronId, INPUT, {0.0f, static_cast<float>(i)}, params.defaultActivationCurve, false);
+            Neuron neuron(neuronId, INPUT, {0.0f, static_cast<float>(i)}, 1.0, false);
             builder.addNeuron(neuron);
         }
         
         // Add bias neuron
         NeuronId biasId = innovations->storeNeuron(BIAS);
-        Neuron biasNeuron(biasId, BIAS, {0.0f, static_cast<float>(params.numInputs)}, params.defaultActivationCurve, false);
+        Neuron biasNeuron(biasId, BIAS, {0.0f, 3.0f}, 1.0, false);
         builder.addNeuron(biasNeuron);
         
         // Add output neurons
-        for (size_t i = 0; i < params.numOutputs; i++) {
+        for (size_t i = 0; i < 2; i++) {
             NeuronId neuronId = innovations->storeNeuron(OUTPUT);
-            Neuron neuron(neuronId, OUTPUT, {1.0f, static_cast<float>(i)}, params.defaultActivationCurve, false);
+            Neuron neuron(neuronId, OUTPUT, {1.0f, static_cast<float>(i)}, 1.0, false);
             builder.addNeuron(neuron);
         }
         
         return builder.setGenomeId(id).setGeneration(generation).build();
     }
 
-    GenomeParams params;
     Innovations* innovations;
 };
 
@@ -81,7 +56,7 @@ TEST_F(GenomeTest, BasicGenomeCreation) {
     EXPECT_EQ(genome->genomeId, 1);
     EXPECT_EQ(genome->generation, 2);
     EXPECT_EQ(genome->fitness, 0.0f);
-    EXPECT_EQ(genome->neurons.size(), params.numInputs + params.numOutputs + 1); // +1 for bias
+    EXPECT_EQ(genome->neurons.size(), 6); // 3 inputs + 1 bias + 2 outputs
     EXPECT_EQ(genome->links.size(), 0);
     
     delete genome;
@@ -90,11 +65,11 @@ TEST_F(GenomeTest, BasicGenomeCreation) {
 // Test GenomeBuilder operations
 TEST_F(GenomeTest, GenomeBuilderOperations) {
     // Create a builder
-    GenomeBuilder builder = Genome::builder(params);
+    GenomeBuilder builder;
     
     // Add a neuron
     NeuronId neuronId = innovations->storeNeuron(INPUT);
-    Neuron neuron(neuronId, INPUT, {0.0f, 0.0f}, params.defaultActivationCurve, false);
+    Neuron neuron(neuronId, INPUT, {0.0f, 0.0f}, 1.0, false);
     builder.addNeuron(neuron);
     
     // Set genome ID and generation
@@ -298,7 +273,7 @@ TEST_F(GenomeTest, GenomeCompatibilityScoring) {
     float score = modifiedGenome1->getCompatibilityScore(*modifiedGenome2);
     
     // Identical genomes should have a very low compatibility score
-    EXPECT_LT(score, params.speciesBoundary);
+    EXPECT_LT(score, 0.5f);
     
     // Create a third genome with a different link
     Genome* genome3 = createBasicGenome(3, 2);

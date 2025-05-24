@@ -91,11 +91,6 @@ public:
     float fitness;
     /// Whether this genome is currently active in the population
     bool isActive;
-
-    /// Returns a blank GenomeBuilder for constructing a new genome
-    /// @param params The NEAT parameters to use for the new genome
-    /// @return A new GenomeBuilder instance
-    static GenomeBuilder builder();
     
     /// Returns the innovation IDs of all enabled links in the genome
     /// @return Vector of innovation IDs for enabled links

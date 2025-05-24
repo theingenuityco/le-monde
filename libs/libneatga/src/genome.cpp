@@ -4,6 +4,7 @@
 #include "mutation.hpp"
 #include "raylib.hpp"
 
+
 // Standard library types
 using std::random_device;
 using std::mt19937;
@@ -26,15 +27,9 @@ using std::unique;
 using raylib::Vector2;
 using NeuronType = enum NeuronType;
 
-// prob_add_neuron: Mutation::new(0.05, 0.15),
-//             prob_activation_mut: Mutation::new(0.05, 0.05),
-//             activation_shift_deviation: 0.3,
-//             prob_add_link: Mutation::new(0.1, 0.3),
-//             prob_disable_link: Mutation::new(0.1, 0.2),
-//             prob_loop_link: Mutation::new(0.03, 0.1),
-//             prob_direct_link: Mutation::new(0.0, 0.2),
 
-const GenomeParams& GenomeBuilder::genomeParams = GenomeParams {
+// Define static members
+const GenomeParams genomeParamsInstance = GenomeParams {
     .numInputs = 3,
     .numOutputs = 2,
     .probAddNewNeuron = Mutation(0.05, 0.15),
@@ -42,9 +37,10 @@ const GenomeParams& GenomeBuilder::genomeParams = GenomeParams {
     .probAddNewLink = Mutation(0.1, 0.3),
     .probDisableLink = Mutation(0.1, 0.2),
     .probAddLoopLink = Mutation(0.03, 0.1),
-    .probAddDirectLink = Mutation(0.3, 0.5),
+    .probAddDirectLink = Mutation(0.0, 0.2),
     .probWeightMut = Mutation(0.3, 0.3),
     .probWeightReplaced = Mutation(0.06, 0.15),
+    .defaultActivationCurve = 1.0,
     .wRange = 1.0,
     .weightShiftDeviation = 0.4,
     .activationShiftDeviation = 0.3,
@@ -56,10 +52,11 @@ const GenomeParams& GenomeBuilder::genomeParams = GenomeParams {
     .geneSwapRate = 0.25,
     .noFeedback = false,
     .preventChaining = true,
-    .chainThreshold = 3,
-    // Need to check a better approach for this
-    .defaultActivationCurve = 1.0,
+    .chainThreshold = 3
 };
+
+const GenomeParams& Genome::genomeParams = genomeParamsInstance;
+const GenomeParams& GenomeBuilder::genomeParams = genomeParamsInstance;
 
 // GenomeBuilder implementation
 GenomeBuilder::GenomeBuilder() 
