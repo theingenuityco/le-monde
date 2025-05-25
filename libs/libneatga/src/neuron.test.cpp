@@ -2,7 +2,6 @@
 #include "neuron.hpp"
 
 using namespace std;
-using namespace raylib;
     
 class NeuronTest : public ::testing::Test {
 protected:

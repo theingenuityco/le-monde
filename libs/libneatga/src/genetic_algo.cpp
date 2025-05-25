@@ -3,10 +3,9 @@
 #include <cmath>
 #include <iostream>
 #include "genetic_algo.hpp"
-#include "raylib.hpp"
+#include "raylib.h"
 
 using namespace std;
-using namespace raylib;
 
 // Helper function to generate a random float between 0 and 1
 float randomFloat() {

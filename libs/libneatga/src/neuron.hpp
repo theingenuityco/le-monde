@@ -1,6 +1,6 @@
 #pragma once
 
-#include "raylib.hpp"
+#include "raylib.h"
 
 /// Unique identifier for a neuron. It is an auto-incremented unsigned integer.
 /// The neuron_id is determined by the Innovations singleton
@@ -33,14 +33,14 @@ class Neuron {
         NeuronType neuronType;
         /// The spatial position is used for drawing the network, determining the depth of
         /// the network, and checking whether a link feeds backwards
-        raylib::Vector2 position;
+        Vector2 position;
         /// The activation curve of the neuron
         float activationCurve;
         /// Set to true if this neuron has a link that connects back to itself
         bool isLoopback;
 
         /// Default constructor required for unordered_map
-        Neuron() : neuronId(0), neuronType(INPUT), position(raylib::Vector2{0.0f, 0.0f}), 
+        Neuron() : neuronId(0), neuronType(INPUT), position(Vector2{0.0f, 0.0f}), 
                    activationCurve(1.0f), isLoopback(false) {}
 
         /// Generate a new neuron
@@ -52,7 +52,7 @@ class Neuron {
         Neuron(
             NeuronId neuronId, 
             NeuronType neuronType, 
-            raylib::Vector2 position, 
+            Vector2 position, 
             float activationCurve, 
             bool isLoopback
         );
