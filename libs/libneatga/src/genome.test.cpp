@@ -96,7 +96,7 @@ TEST_F(GenomeTest, GenomeCloning) {
     NeuronId inputId = innovations->storeNeuron(INPUT);
     NeuronId outputId = innovations->storeNeuron(OUTPUT);
     InnovationId linkId = innovations->checkOrAddLink(NeuronPair{inputId, outputId});
-    Link link(linkId, 0.5f, false, inputId, outputId, false);
+    Link link(linkId, inputId, outputId, 0.5f, false, false);
     
     GenomeBuilder builder = original->cloneBuilder();
     builder.addLink(link);
@@ -201,10 +201,10 @@ TEST_F(GenomeTest, GenomeCrossover) {
     
     // Create links between existing neurons
     InnovationId linkId1 = innovations->checkOrAddLink(NeuronPair{inputId1, outputId1});
-    Link link1(linkId1, 0.5f, false, inputId1, outputId1, false);
+    Link link1(linkId1, inputId1, outputId1, 0.5f, false, false);
     
     InnovationId linkId2 = innovations->checkOrAddLink(NeuronPair{inputId2, outputId2});
-    Link link2(linkId2, 0.7f, false, inputId2, outputId2, false);
+    Link link2(linkId2, inputId2, outputId2, 0.7f, false, false);
     
     // Add links to the genomes
     GenomeBuilder builder1 = parent1->cloneBuilder();
@@ -259,7 +259,7 @@ TEST_F(GenomeTest, GenomeCompatibilityScoring) {
     NeuronId inputId = innovations->storeNeuron(INPUT);
     NeuronId outputId = innovations->storeNeuron(OUTPUT);
     InnovationId linkId = innovations->checkOrAddLink(NeuronPair{inputId, outputId});
-    Link link(linkId, 0.5f, false, inputId, outputId, false);
+    Link link(linkId, inputId, outputId, 0.5f, false, false);
     
     GenomeBuilder builder1 = genome1->cloneBuilder();
     builder1.addLink(link);
@@ -281,7 +281,7 @@ TEST_F(GenomeTest, GenomeCompatibilityScoring) {
     NeuronId inputId3 = innovations->storeNeuron(INPUT);
     NeuronId outputId3 = innovations->storeNeuron(OUTPUT);
     InnovationId linkId3 = innovations->checkOrAddLink(NeuronPair{inputId3, outputId3});
-    Link link3(linkId3, 0.7f, false, inputId3, outputId3, false);
+    Link link3(linkId3, inputId3, outputId3, 0.7f, false, false);
     
     GenomeBuilder builder3 = genome3->cloneBuilder();
     builder3.addLink(link3);
@@ -318,7 +318,7 @@ TEST_F(GenomeTest, GenomeUtilityFunctions) {
     NeuronId inputId = innovations->storeNeuron(INPUT);
     NeuronId outputId = innovations->storeNeuron(OUTPUT);
     InnovationId linkId = innovations->checkOrAddLink(NeuronPair{inputId, outputId});
-    Link link(linkId, 0.5f, false, inputId, outputId, true); // Enabled link
+    Link link(linkId, inputId, outputId, 0.5f, false, true); // Enabled link
     
     GenomeBuilder builder = genome->cloneBuilder();
     builder.addLink(link);

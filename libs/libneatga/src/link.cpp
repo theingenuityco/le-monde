@@ -18,10 +18,10 @@ Link::Link(
 Link* Link::clone() {
     return new Link(
         innovationId,
-        weight,
-        isFeedback,
         fromNeuronId,
         toNeuronId,
+        weight,
+        isFeedback,
         isLooplink
     );
 }

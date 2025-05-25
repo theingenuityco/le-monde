@@ -22,10 +22,10 @@ protected:
 TEST_F(LinkTest, CreateLink) {
     Link link(
         testInnovationId,
-        testWeight,
-        false,  // isFeedback
         testFromNeuronId,
         testToNeuronId,
+        testWeight,
+        false,  // isFeedback
         false   // isLooplink
     );
 
@@ -42,10 +42,10 @@ TEST_F(LinkTest, CreateLink) {
 TEST_F(LinkTest, CloneLink) {
     Link original(
         testInnovationId,
-        testWeight,
-        true,   // isFeedback
         testFromNeuronId,
         testToNeuronId,
+        testWeight,
+        true,   // isFeedback
         true    // isLooplink
     );
     Link* clone = original.clone();
@@ -65,20 +65,20 @@ TEST_F(LinkTest, CloneLink) {
 TEST_F(LinkTest, FeedbackLink) {
     Link feedbackLink(
         testInnovationId,
-        testWeight,
-        true,   // isFeedback
         testFromNeuronId,
         testToNeuronId,
+        testWeight,
+        true,   // isFeedback
         false   // isLooplink
     );
     EXPECT_TRUE(feedbackLink.isFeedback);
 
     Link nonFeedbackLink(
         testInnovationId,
-        testWeight,
-        false,  // isFeedback
         testFromNeuronId,
         testToNeuronId,
+        testWeight,
+        false,  // isFeedback
         false   // isLooplink
     );
     EXPECT_FALSE(nonFeedbackLink.isFeedback);
@@ -88,20 +88,20 @@ TEST_F(LinkTest, FeedbackLink) {
 TEST_F(LinkTest, LoopLink) {
     Link loopLink(
         testInnovationId,
-        testWeight,
-        false,  // isFeedback
         testFromNeuronId,
         testFromNeuronId,  // Same neuron for loop
+        testWeight,
+        false,  // isFeedback
         true    // isLooplink
     );
     EXPECT_TRUE(loopLink.isLooplink);
 
     Link nonLoopLink(
         testInnovationId,
-        testWeight,
-        false,  // isFeedback
         testFromNeuronId,
         testToNeuronId,
+        testWeight,
+        false,  // isFeedback
         false   // isLooplink
     );
     EXPECT_FALSE(nonLoopLink.isLooplink);

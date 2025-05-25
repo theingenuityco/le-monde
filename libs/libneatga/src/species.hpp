@@ -57,7 +57,7 @@ public:
 
     Species(const std::string speciesId);
     
-    void addGenome(const Genome genome);
+    Genome* addGenome(const Genome genome);
     void trimMembers();
     std::vector<const Genome*> getAliveMembers() const;
     std::vector<const Genome*> getDeadMembers() const;

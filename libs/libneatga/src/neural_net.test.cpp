@@ -178,10 +178,10 @@ TEST(NeuralNetTest, LinkInitialization) {
     InnovationId enabledLinkId = 1;
     links.emplace(enabledLinkId, Link(
         enabledLinkId,
-        1.0f,
-        false,
         neuron1Id,
         neuron2Id,
+        1.0f,
+        false,
         false
     ));
 
@@ -294,10 +294,10 @@ TEST(NeuralNetTest, SingleLayerUpdate) {
     InnovationId linkId = 1;
     links.emplace(linkId, Link(
         linkId,
-        1.0f,
-        false,
         inputId,
         outputId,
+        1.0f,
+        false,
         false
     ));
 
@@ -491,28 +491,28 @@ TEST(NeuralNetTest, MultipleLayerPropagation) {
 
     links.emplace(link1Id, Link(
         link1Id,
-        1.0f,
-        false,
         inputId,
         hidden1Id,
+        1.0f,
+        false,
         false
     ));
 
     links.emplace(link2Id, Link(
         link2Id,
-        1.0f,
-        false,
         hidden1Id,
         hidden2Id,
+        1.0f,
+        false,
         false
     ));
 
     links.emplace(link3Id, Link(
         link3Id,
-        1.0f,
-        false,
         hidden2Id,
         outputId,
+        1.0f,
+        false,
         false
     ));
 

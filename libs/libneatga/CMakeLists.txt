@@ -23,6 +23,7 @@ set(TEST_SOURCES
     src/genome.test.cpp
     src/neural_net.test.cpp
     src/species.test.cpp
+    src/genetic_algo.test.cpp
 )
 
 project(NeatGa)

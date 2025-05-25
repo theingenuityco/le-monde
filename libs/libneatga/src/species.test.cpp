@@ -218,7 +218,7 @@ TEST_F(SpeciesTest, GetAge) {
     species.addGenome(genome2);
     species.addGenome(genome3);
     
-    EXPECT_EQ(species.getAge(), 2);  // Max generation (3) - Min generation (1)
+    EXPECT_EQ(species.getAge(), 3);  // Max generation (3) - Min generation (1) + 1
 }
 
 TEST_F(SpeciesTest, GetAvgFitness) {

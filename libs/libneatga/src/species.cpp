@@ -20,8 +20,9 @@ const SpeciesParams& Species::speciesParams = SpeciesParams {
 Species::Species(const string speciesId) 
     : speciesId(speciesId), spawnCount(0) {}
 
-void Species::addGenome(const Genome genome) {
+Genome* Species::addGenome(const Genome genome) {
     members.push_back(genome);
+    return &members.back();
 }
 
 void Species::trimMembers() {
@@ -179,7 +180,7 @@ size_t Species::getAge() const {
         [](const Genome& a, const Genome& b) { return a.generation < b.generation; }
     );
     
-    return maxGen->generation - minGen->generation;
+    return maxGen->generation - minGen->generation + 1;
 }
 
 size_t Species::getNumGensNoImprovement() const {
