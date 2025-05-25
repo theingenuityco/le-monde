@@ -41,33 +41,25 @@ GeneticAlgorithm::GeneticAlgorithm(size_t numInputs, size_t numOutputs)
       // NEED logic for alltime best
       allTimeBestGenome(nullptr)
 {
-    std::cout << "GeneticAlgorithm constructor called" << std::endl;
-    std::cout << "numInputs: " << numInputs << std::endl;
-    std::cout << "numOutputs: " << numOutputs << std::endl;
-
 }
 
 Genome* GeneticAlgorithm::createBaseGenome() {
-    std::cout << "Starting createBaseGenome..." << std::endl;
     bool madeBias = false;
     NeuronId initialNeuronId;
     unordered_map<NeuronId, Neuron> inputNeurons;
     unordered_map<NeuronId, Neuron> outputNeurons;
 
-    std::cout << "Creating input neurons and bias neuron..." << std::endl;
     // Generate input neurons and bias neuron
     Vector2 inputPos{0.0f, 0.0f};
     float diff = 1.0f / numInputs;
     
     for (size_t i = 0; i < numInputs + 1; i++) {
-        std::cout << "Creating neuron " << i << " of " << numInputs + 1 << std::endl;
         Vector2 newPos = inputPos;
         NeuronType neuronType = INPUT;
         
         if (!madeBias) {
             neuronType = BIAS;
             madeBias = true;
-            std::cout << "Created bias neuron" << std::endl;
         }
 
         initialNeuronId = innovations.storeNeuron(neuronType);
@@ -81,15 +73,12 @@ Genome* GeneticAlgorithm::createBaseGenome() {
         inputNeurons[initialNeuronId] = newNeuron;
         inputPos.y += diff;
     }
-    std::cout << "Finished creating input neurons. Count: " << inputNeurons.size() << std::endl;
 
-    std::cout << "Creating output neurons..." << std::endl;
     // Generate output neurons
     float initialOutputY = 0.5f - (numOutputs * diff) / 2.0f;
     Vector2 outputPos{1.0f, initialOutputY};
     
     for (size_t i = 0; i < numOutputs; i++) {
-        std::cout << "Creating output neuron " << i << " of " << numOutputs << std::endl;
         Vector2 newPos = outputPos;
         initialNeuronId = innovations.storeNeuron(OUTPUT);
         Neuron newNeuron(
@@ -102,14 +91,11 @@ Genome* GeneticAlgorithm::createBaseGenome() {
         outputNeurons[initialNeuronId] = newNeuron;
         outputPos.y += diff;
     }
-    std::cout << "Finished creating output neurons. Count: " << outputNeurons.size() << std::endl;
 
     // Merge input and output neurons
-    std::cout << "Merging neurons..." << std::endl;
     unordered_map<NeuronId, Neuron> neurons;
     neurons.insert(inputNeurons.begin(), inputNeurons.end());
     neurons.insert(outputNeurons.begin(), outputNeurons.end());
-    std::cout << "Total neurons after merge: " << neurons.size() << std::endl;
 
     // Calculate possible links and collect valid pairs in one pass
     vector<NeuronPair> validPairs;
@@ -123,15 +109,8 @@ Genome* GeneticAlgorithm::createBaseGenome() {
     
     const size_t maxPossibleLinks = validPairs.size();
     const size_t targetLinks = std::min(gaParams.numInitialLinks, maxPossibleLinks);
-    
-    if (targetLinks < gaParams.numInitialLinks) {
-        std::cout << "WARNING: Requested " << gaParams.numInitialLinks 
-                  << " links but only " << maxPossibleLinks 
-                  << " are possible. Adjusting to " << targetLinks << " links." << std::endl;
-    }
 
     // Create initial links
-    std::cout << "Creating initial links..." << std::endl;
     unordered_map<InnovationId, Link> links;
     links.reserve(targetLinks);  // Pre-allocate space for expected number of links
     
@@ -155,23 +134,14 @@ Genome* GeneticAlgorithm::createBaseGenome() {
             ));
         }
     }
-    
-    if (links.size() < targetLinks) {
-        std::cout << "WARNING: Could only create " << links.size() << " out of " 
-                  << targetLinks << " requested links" << std::endl;
-    }
 
     currGenomeId++;
-    std::cout << "Creating genome with ID: " << currGenomeId << std::endl;
     Genome* genome = new Genome(currGenomeId, neurons, links, 1);
     genome->isActive = true;  // Set isActive to true for base genomes
     
-    std::cout << "Finding species for genome..." << std::endl;
     Species* species = findSpecies(genome);
     Genome* addedGenome = species->addGenome(*genome);
-    std::cout << "Genome added to species" << std::endl;
     
-    std::cout << "createBaseGenome completed successfully" << std::endl;
     return addedGenome;
 }
 
@@ -265,7 +235,6 @@ void GeneticAlgorithm::releaseGenome(Genome* genome) {
         for (auto& member : species.members) {
             if (member.genomeId == genome->genomeId) {
                 member.fitness = genome->fitness;  // Update the fitness in the species
-                std::cout << "[DEBUG] Releasing genome " << genome->genomeId << " from species " << species.speciesId << std::endl;
                 evaluateSpecies(&species);
                 return;
             }
@@ -278,7 +247,6 @@ void GeneticAlgorithm::evaluateSpecies(Species* species) {
     species->trimMembers();
 
     if (species->canObliterate()) {
-        std::cout << "[DEBUG] Obliterating species: " << species->speciesId << std::endl;
         auto it = find_if(currSpecies.begin(), currSpecies.end(),
             [species](const Species& s) { return &s == species; });
         if (it != currSpecies.end()) {
