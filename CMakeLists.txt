@@ -4,5 +4,5 @@ project(LeMonde)
 
 enable_testing()
 
-add_subdirectory(libs/nsraylib)
+add_subdirectory(libs/raylibns)
 add_subdirectory(libs/libneatga)

@@ -8,6 +8,6 @@ project(RaylibNs)
 find_package(raylib CONFIG REQUIRED)
 
 # # raylib namespace
-add_library(nsraylib SHARED raylib.cpp)
-target_include_directories(nsraylib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(nsraylib PRIVATE raylib)
+add_library(raylibns SHARED raylib.cpp)
+target_include_directories(raylibns PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(raylibns PRIVATE raylib)

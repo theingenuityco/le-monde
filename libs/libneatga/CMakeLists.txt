@@ -43,7 +43,7 @@ find_package(GTest CONFIG REQUIRED)
 # Tests
 add_executable(NeatGaTests ${TEST_SOURCES} ${SOURCES})
 target_link_libraries(NeatGaTests PRIVATE GTest::gtest_main)
-target_link_libraries(NeatGaTests PRIVATE nsraylib)
+target_link_libraries(NeatGaTests PRIVATE raylibns)
 include(GoogleTest)
 gtest_discover_tests(NeatGaTests TEST_LIST ${TEST_SOURCES})
 # add_executable(LinkTests link_tests.cpp ../src/neat_ga/link.cpp)
