@@ -11,70 +11,71 @@
 // Forward declarations to resolve circular dependencies
 class GenomeBuilder;
 
-/// Unique identifier for a genome
+/// Unique identifier for a genome in the NEAT algorithm
 typedef unsigned int GenomeId;
 
-/// Parameters that control the behavior of genomes and their mutations
+/// Parameters that control the behavior of genomes and their mutations in the NEAT algorithm
 struct GenomeParams {
     /// Number of input neurons in the network
     const size_t numInputs;
     /// Number of output neurons in the network
     const size_t numOutputs;
 
-    /// Probability of adding a new neuron
+    /// Probability of adding a new neuron through link splitting
     const Mutation probAddNewNeuron;
-    /// Probability of mutating a neuron's activation function
+    /// Probability of mutating a neuron's activation function curve
     const Mutation probActivationMut;
-    /// Probability of adding a new link
+    /// Probability of adding a new connection between existing neurons
     const Mutation probAddNewLink;
-    /// Probability of disabling a link
+    /// Probability of disabling an existing connection
     const Mutation probDisableLink;
-    /// Probability for a loop link
+    /// Probability of adding a self-connection (loop) to a neuron
     const Mutation probAddLoopLink;
-    /// Probability of adding a direct link
+    /// Probability of adding a direct connection from input to output
     const Mutation probAddDirectLink;
-    /// Probability of mutating a link's weight
+    /// Probability of slightly modifying a connection's weight
     const Mutation probWeightMut;
-    /// Probability of replacing a link's weight
+    /// Probability of completely replacing a connection's weight
     const Mutation probWeightReplaced;
 
-    /// Default activation function
+    /// Default curve value for neuron activation functions
     const double defaultActivationCurve;
 
-    /// Range of possible weight values
+    /// Maximum absolute value for connection weights
     const double wRange;
-    /// Standard deviation for weight shifts during mutation
+    /// Standard deviation for weight mutations
     const double weightShiftDeviation;
-    /// Standard deviation for activation function shifts during mutation
+    /// Standard deviation for activation function curve mutations
     const double activationShiftDeviation;
 
-    /// Coefficient for excess genes in compatibility calculation
+    /// Weight for excess genes in compatibility calculation
     const double coeffExcess;
-    /// Coefficient for disjoint genes in compatibility calculation
+    /// Weight for disjoint genes in compatibility calculation
     const double coeffDisjoint;
-    /// Coefficient for matched genes in compatibility calculation
+    /// Weight for matching genes in compatibility calculation
     const double coeffMatched;
-    /// Threshold for species compatibility
+    /// Threshold for determining if genomes belong to the same species
     const double speciesBoundary;
 
-    /// Number of attempts to find a suitable link for splitting
+    /// Maximum attempts to find a valid link for neuron addition
     const size_t numTriesFindLink;
-    /// Probability of swapping genes during crossover
+    /// Probability of inheriting genes from less fit parent during crossover
     const double geneSwapRate;
-    /// Whether to prevent feedback connections
+    /// Whether to prevent recurrent connections in the network
     const bool noFeedback;
-    /// Whether to prevent chaining of hidden neurons
+    /// Whether to prevent long chains of hidden neurons
     const bool preventChaining;
-    /// Threshold for chaining prevention
+    /// Maximum allowed length of hidden neuron chains
     const size_t chainThreshold;
 };
 
-
-
-/// The Genome class encodes the neurons and links that make up a Neural Network.
-/// It provides the functionality to mutate itself, make a copy of itself and all its
-/// neurons and links, and it has a method to be combined with another genome (crossover).
-/// It also supports compatibility scoring for speciation.
+/// Represents a neural network topology in the NEAT algorithm.
+/// The Genome class encodes the structure of a neural network through its neurons and connections.
+/// It provides functionality for:
+/// - Mutating the network structure and weights
+/// - Creating copies of the network
+/// - Combining with other networks through crossover
+/// - Calculating compatibility for speciation
 class Genome {
 public:
     /// NEAT parameters that control mutation rates, network structure, and evolution settings
@@ -96,7 +97,7 @@ public:
     /// @return Vector of innovation IDs for enabled links
     std::vector<InnovationId> getEnabledInnovs() const;
 
-    /// Creates a new Genome from the given parameters, neurons, links, and generation
+    /// Creates a new Genome from the given parameters
     /// @param genomeId The unique identifier for this genome
     /// @param neurons The collection of neurons in the network
     /// @param links The collection of links in the network
@@ -108,19 +109,16 @@ public:
         size_t generation
     );
 
-    /// Returns a GenomeBuilder initialized with a copy of this genome's neurons and links
-    /// @return A new GenomeBuilder with this genome's state
+    /// Creates a builder initialized with a copy of this genome's state
+    /// @return A new GenomeBuilder containing this genome's neurons and links
     GenomeBuilder cloneBuilder() const;
 
-    /// Perform a NEAT crossover with another genome. Most neurons and links will be inherited
-    /// from the more fit genome, but if a neuron or link exists in both genomes, there is a chance
-    /// that the version from the less fit parent is inherited
+    /// Performs NEAT crossover with another genome to create a new network
     /// @param mate The genome to perform crossover with
     /// @return A new GenomeBuilder containing the result of the crossover
     GenomeBuilder crossover(const Genome& mate) const;
 
-    /// Calculates how similar this genome is to another genome according to the NEAT compatibility formula.
-    /// This is used for speciation
+    /// Calculates the compatibility score between this genome and another
     /// @param other The genome to compare with
     /// @return A compatibility score between 0 and 1, where 0 means identical and 1 means completely different
     float getCompatibilityScore(const Genome& other) const;
@@ -136,50 +134,51 @@ public:
     bool operator<(const Genome& other) const { return fitness < other.fitness; }
 };
 
-
-/// The GenomeBuilder class is used to incrementally construct a Genome by adding neurons and links,
-/// setting its ID and generation, and performing mutations before finalizing the Genome instance.
-/// It acts as a builder pattern for assembling the genome's structure and properties.
+/// Builder class for incrementally constructing Genome instances.
+/// Provides methods for:
+/// - Adding neurons and connections
+/// - Setting genome properties
+/// - Performing mutations
+/// - Building the final Genome instance
 class GenomeBuilder {
 public:
     /// NEAT parameters that control mutation rates, network structure, and evolution settings
     static const GenomeParams& genomeParams;
-    /// Unique identifier for the genome, incremented for each new genome created
+    /// Unique identifier for the genome being built
     GenomeId genomeId;
     /// Collection of neurons in the network, mapped by their unique IDs
     std::unordered_map<NeuronId, Neuron> neurons;
     /// Connections between neurons, mapped by their innovation IDs
     std::unordered_map<InnovationId, Link> links;
-    /// The generation number this genome belongs to in the evolutionary process
+    /// The generation number this genome belongs to
     size_t generation;
     /// Whether this genome is currently active in the population
     bool isActive;
     /// Performance score of the genome, used for selection and crossover
     float fitness;
 
-    /// Attempts to create a new valid link between two neurons, if possible
-    /// @param innovations The innovations database to track new links
+    /// Attempts to create a new valid connection between two neurons
+    /// @param innovations The innovations database to track new connections
     void addNewLink(Innovations& innovations);
-    /// Attempts to create a loop link (self-connection) for a valid neuron
-    /// @param innovations The innovations database to track new links
+    /// Attempts to create a self-connection for a valid neuron
+    /// @param innovations The innovations database to track new connections
     void addLoopLink(Innovations* innovations);
-    /// Attempts to create a direct connection from an input/bias neuron to an output neuron
-    /// @param innovations The innovations database to track new links
+    /// Attempts to create a direct connection from input/bias to output
+    /// @param innovations The innovations database to track new connections
     void addDirectLink(Innovations* innovations);
-    /// Randomly disables an enabled link in the builder
+    /// Randomly disables an enabled connection in the network
     void disableLink();
-    /// Attempts to split an existing link by inserting a new neuron and two new links
-    /// @param innovations The innovations database to track new neurons and links
+    /// Attempts to split an existing connection by inserting a new neuron
+    /// @param innovations The innovations database to track new neurons and connections
     void addNewNeuron(Innovations* innovations);
-    /// Mutates the weights of the links in the builder according to mutation rates
+    /// Mutates the weights of the connections according to mutation rates
     /// @param mutationLevel The level of mutation to apply (LOW or HIGH)
     void mutateWeights(const MutationLevel* mutationLevel);
-    /// Mutates the activation response of the neurons in the builder
+    /// Mutates the activation response curves of the neurons
     /// @param mutationLevel The level of mutation to apply (LOW or HIGH)
     void mutateActivationResponse(const MutationLevel* mutationLevel);
 
-    /// Creates a new GenomeBuilder with the given parameters
-    /// @param params The NEAT parameters to use for this genome
+    /// Creates a new empty GenomeBuilder
     GenomeBuilder();
     
     /// Sets the genome ID for the builder
@@ -192,23 +191,23 @@ public:
     /// @return Reference to this builder for method chaining
     GenomeBuilder& setGeneration(size_t generation);
     
-    /// Adds a neuron to the builder
+    /// Adds a neuron to the network
     /// @param neuron The neuron to add
     /// @return Reference to this builder for method chaining
     GenomeBuilder& addNeuron(const Neuron& neuron);
     
-    /// Adds a link to the builder
-    /// @param link The link to add
+    /// Adds a connection to the network
+    /// @param link The connection to add
     /// @return Reference to this builder for method chaining
     GenomeBuilder& addLink(const Link& link);
     
-    /// Mutates the genome under construction according to the mutation rates and parameters
+    /// Applies mutations to the network according to the mutation rates
     /// @param mutationLevel The level of mutation to apply (LOW or HIGH)
-    /// @param innovations The innovations database to track new neurons and links
+    /// @param innovations The innovations database to track new neurons and connections
     /// @return Reference to this builder for method chaining
     GenomeBuilder& mutate(const MutationLevel* mutationLevel, Innovations* innovations);
     
-    /// Finalizes and builds the Genome from the builder's current state
-    /// @return A new Genome instance with the current builder state
+    /// Creates a new Genome instance from the current builder state
+    /// @return A new Genome instance with the current network structure
     Genome* build();
 };
