@@ -6,7 +6,7 @@ NEAT was introduced by Kenneth O. Stanley and Risto Miikkulainen in their 2002 p
 
 This implementation follows the core principles of NEAT while keeping the implementation simple and maintainable.
 
-[1] Stanley, K. O., & Miikkulainen, R. (2002). Evolving Neural Networks through Augmenting Topologies. Evolutionary Computation, 10(2), 99-127.
+[1] Stanley, K. O., & Miikkulainen, R. (2002). [Evolving Neural Networks through Augmenting Topologies](https://nn.cs.utexas.edu/?stanley:ec02). Evolutionary Computation, 10(2), 99-127.
 
 ## Features
 
