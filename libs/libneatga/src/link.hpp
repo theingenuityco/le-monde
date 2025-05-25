@@ -1,10 +1,7 @@
 #pragma once
 
+#include "innovations.hpp"
 #include "neuron.hpp"
-#include "../lib/raylib.hpp"
-
-/// Unique identifier for a link innovation
-typedef unsigned int InnovationId;
 
 /// Neurons are connected via Links. The Link however doesn't get used in the final
 /// NeuralNet Object, it merely holds the information that is required by the genome
@@ -12,7 +9,7 @@ typedef unsigned int InnovationId;
 class Link {
     public:
         /// The innovation id of the link
-        InnovationId innovationId;
+        InnovationId& innovationId;
         /// The weight of the link
         float weight;
         /// The id of the neuron the link connects from
@@ -27,15 +24,22 @@ class Link {
         bool isEnabled;
 
         /// Create a new Link
+        /// @param innovationId The unique identifier for this link innovation
+        /// @param weight The weight of the connection
+        /// @param isFeedback Whether this is a feedback connection
+        /// @param fromNeuronId The source neuron's ID
+        /// @param toNeuronId The target neuron's ID
+        /// @param isLooplink Whether this is a self-connection
         Link(
-            InnovationId innovationId,
-            float weight,
-            bool isFeedback,
+            InnovationId& innovationId,
             NeuronId fromNeuronId,
             NeuronId toNeuronId,
+            float weight,
+            bool isFeedback,
             bool isLooplink
         );
 
         /// Returns a deep copy of this Link
+        /// @return A new Link instance with identical values
         Link* clone();
 };
