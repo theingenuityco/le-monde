@@ -10,35 +10,13 @@ This implementation follows the core principles of NEAT while keeping the implem
 
 ## Features
 
-- **Neural Network Evolution**
-  - Dynamic topology evolution starting from minimal structure
-  - Support for recurrent connections
-  - Configurable activation functions
-  - Bias neuron integration
-
-- **Species Management**
-  - Compatibility-based speciation using historical markings
-  - Configurable compatibility threshold
-  - Species fitness sharing
-  - Stagnation detection and handling
-
-- **Genetic Operations**
-  - Weight mutations with Gaussian distribution
-  - Structural mutations (add node, add connection)
-  - Crossover with historical tracking
-  - Innovation number preservation
-
-- **Network Architecture**
-  - Input, output, and hidden neuron support
-  - Connection weight optimization
-  - Disabled gene tracking
-  - Topology visualization support
-
-- **Performance Features**
-  - Memory-efficient genome representation
-  - Fast compatibility calculations
-  - Thread-safe operations
-  - C++20 standard compliance
+- **NEAT Implementation**: Full implementation of the NeuroEvolution of Augmenting Topologies algorithm
+- **Dynamic Topology**: Evolves both network structure and weights simultaneously
+- **Species-based Evolution**: Maintains innovation through historical markings and speciation
+- **Configurable Mutations**: Customizable mutation rates and types for weight, node, and connection modifications
+- **Efficient Memory Usage**: Optimized data structures for large populations
+- **Thread-safe Operations**: Safe for use in multi-threaded environments
+- **Modern C++**: Built with C++20 features for optimal performance
 
 ## Installation
 
