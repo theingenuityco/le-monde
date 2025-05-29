@@ -16,10 +16,18 @@ public:
     static constexpr std::array<float, 6> ZOOM_LEVELS = {0.1f, 0.25f, 0.5f, 1.0f, 1.5f, 2.0f};
     static constexpr float SCROLL_THRESHOLD = 10.0f;  // How much scroll is needed to trigger a zoom step
 
+    // Camera bounds
+    Vector2 boundMin;        // Minimum allowed camera position
+    Vector2 boundMax;        // Maximum allowed camera position
+    bool boundsEnabled;      // Whether to enforce bounds
+
     GameCamera();
     void update();
     void setTarget(Vector2 target);
     void setZoom(float zoom);
     void zoomIn();   // Zoom in one step
     void zoomOut();  // Zoom out one step
+    void setBounds(Vector2 min, Vector2 max);  // Set camera bounds
+    void enableBounds(bool enable);            // Enable/disable bounds
+    void setBoundsFromWorld(Vector2 worldPos, Vector2 worldSize);  // Set bounds based on world dimensions
 }; 

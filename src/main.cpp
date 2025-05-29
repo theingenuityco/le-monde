@@ -17,6 +17,9 @@ int main() {
     Wall wall3({world.position.x + world.size.x - thickness, world.position.y}, {thickness, world.size.y}, world.b2worldId);  // Right
     Wall wall4({world.position.x + thickness, world.position.y + world.size.y - thickness}, {world.size.x - (thickness * 2), thickness}, world.b2worldId);  // Bottom
 
+    // Set camera bounds based on world dimensions
+    game.gameCamera.setBoundsFromWorld(world.position, world.size);
+    game.gameCamera.enableBounds(true);
 
     game.addObject(std::make_unique<World>(world));
     game.addObject(std::make_unique<Wall>(wall1));
