@@ -30,26 +30,10 @@ project(NeatGa)
 
 enable_testing()
 
-# find_package(raylib CONFIG REQUIRED)
 find_package(GTest CONFIG REQUIRED)
-
-# target_link_libraries(neuron PRIVATE raylib-ns)
-
-# # # raylib namespace
-# add_library(raylib-ns INTERFACE)
-# target_include_directories(raylib-ns INTERFACE ../raylib)
-# target_link_libraries(raylib-ns INTERFACE raylib)
 
 # Tests
 add_executable(NeatGaTests ${TEST_SOURCES} ${SOURCES})
 target_link_libraries(NeatGaTests PRIVATE GTest::gtest_main)
-# target_link_libraries(NeatGaTests PRIVATE raylib)
 include(GoogleTest)
 gtest_discover_tests(NeatGaTests TEST_LIST ${TEST_SOURCES})
-# add_executable(LinkTests link_tests.cpp ../src/neat_ga/link.cpp)
-# target_link_libraries(LinkTests PRIVATE GTest::gtest_main)
-# add_test(NAME LinkTests COMMAND LinkTests)
-
-# add_executable(InnovationsTests innovations_tests.cpp ../src/neat_ga/innovations.cpp)
-# target_link_libraries(InnovationsTests PRIVATE GTest::gtest_main)
-# add_test(NAME InnovationsTests COMMAND InnovationsTests)
