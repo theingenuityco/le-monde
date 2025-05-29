@@ -1,7 +1,7 @@
 #include "game.hpp"
 
 Game::Game() : numObjects(0), objects() {
-    SetConfigFlags(FLAG_MSAA_4X_HINT);
+    SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_WINDOW_RESIZABLE);
     SetTargetFPS(120);
 }
 
