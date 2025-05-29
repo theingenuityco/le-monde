@@ -8,7 +8,8 @@ src/main.cpp
 src/game.cpp 
 src/ball.cpp 
 src/world.cpp 
-src/wall.cpp)
+src/wall.cpp
+src/camera.cpp)
 
 set(PROJECT_NAME "LeMonde")
 project(${PROJECT_NAME})

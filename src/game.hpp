@@ -4,13 +4,12 @@
 #include <memory>
 
 #include "object.hpp"
-#include "raylib.h"
-#include "raymath.h"
+#include "camera.hpp"
 
 class Game
 {
     public:
-        Camera2D camera;
+        GameCamera gameCamera;
         
         size_t numObjects;
         std::map<int, std::unique_ptr<Object>> objects;
@@ -21,8 +20,6 @@ class Game
         void removeObject(int objectId);
 
         void update();
-        void updateCamera();
-        
         void draw();
         void start();
 };
