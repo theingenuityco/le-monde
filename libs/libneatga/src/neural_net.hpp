@@ -6,7 +6,7 @@
 #include <cmath>
 #include <algorithm>
 #include <stdexcept>
-#include "raylib.hpp"
+#include "raylib.h"
 #include "neuron.hpp"
 #include "link.hpp"
 
@@ -58,7 +58,7 @@ struct Node {
     /// Unique identifier for this node
     NodeId nodeId;
     /// Position of the node in the network visualization
-    raylib::Vector2 position;
+    Vector2 position;
     /// Current output value of the node
     double output;
     /// List of input connections with their weights
@@ -70,7 +70,7 @@ struct Node {
     /// @param nodeId Unique identifier for the node
     /// @param position Position in the network visualization
     /// @param func Activation function to use
-    Node(NodeId nodeId, const raylib::Vector2& position, const ActivationFunc& func)
+    Node(NodeId nodeId, const Vector2& position, const ActivationFunc& func)
         : nodeId(nodeId), position(position), output(0.0), activationFunc(func) {}
 };
 

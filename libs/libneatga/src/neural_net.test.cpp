@@ -2,10 +2,9 @@
 #include "neural_net.hpp"
 #include <unordered_map>
 #include <cmath>
-#include "raylib.hpp"
+#include "raylib.h"
 
 using namespace std;
-using namespace raylib;
 
 // Helper function to create test parameters
 NeuralNetParams createTestParams() {

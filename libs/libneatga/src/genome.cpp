@@ -2,7 +2,7 @@
 #include <algorithm>
 #include "genome.hpp"
 #include "mutation.hpp"
-#include "raylib.hpp"
+#include "raylib.h"
 
 
 // Standard library types
@@ -24,7 +24,6 @@ using std::tuple;
 using std::unique;
 
 // Neuron types
-using raylib::Vector2;
 using NeuronType = enum NeuronType;
 
 
