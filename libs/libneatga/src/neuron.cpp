@@ -1,7 +1,5 @@
 #include "neuron.hpp"
 
-using namespace raylib;
-
 Neuron::Neuron(
     NeuronId neuronId, 
     NeuronType neuronType, 
