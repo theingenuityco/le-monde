@@ -1,180 +1,192 @@
-#include "../object.hpp"
+#include "creature.hpp"
+#include "raymath.h"
 
-class Creature : public Node {
-    public:
-        Creature();
-        ~Creature();
+Creature::Creature(b2WorldId worldId, CreatureFamily family, b2Vec2 position, b2Rot rotation) : 
+    family(family),
+    // Physics Body
+    bodyId(b2_nullBodyId),
+    size(10.0f),
+    // Neural Network Components
+    clockSpeed(2.0f),
+    genome(nullptr),
+    nn(nullptr),
+    // Body
+    isBodyMoving(false),
+    // Physics Properties
+    maxForce((b2Vec2){200, 0}),  // Initial thrust force
+    maxTorque(200.0f),          // Initial torque
+    // Health
+    maxHp(10.0f),
+    hp(maxHp),
+    // Energy
+    initialEnergy(20.0f),
+    maxEnergy(100.0f),
+    energy(initialEnergy),
+    // Food
+    foodCount(0.0f),
+    foodWait(0.0f),
+    // Cost
+    metabolicCost(0.2f),
+    movementCost(0.8f),
+    // Life cycle
+    age(0.0f),
+    bornOn(0.0f),
+    diedOn(0.0f),
+    isDead(false),
+    isBorn(false),
+    // Fitness
+    fitness(0.0f)
+{
+    isBorn = true;
+    bornOn = time(nullptr);
 
-        float maxHp = 10.0;
-        float hp = maxHp;
+    // Create body definition
+    b2BodyDef bodyDef = b2DefaultBodyDef();
+    bodyDef.type = b2_dynamicBody;
+    bodyDef.position = position;
+    bodyDef.rotation = rotation;
+    bodyDef.linearDamping = 0.5f;  // Add some damping to prevent excessive movement
+    bodyDef.angularDamping = 0.5f;
 
-        float initialEnergy = 20.0;
-        float maxEnergy = 100.0;
-        float energy = initialEnergy;
+    // Create the body
+    bodyId = b2CreateBody(worldId, &bodyDef);
 
-        float foodCount = 0;
-        float foodWait = 0.0;
+    // Create circle shape for the creature
+    b2Circle circle;
+    circle.center = (b2Vec2){0, 0};
+    circle.radius = size / 2.0f;
+    b2ShapeDef shapeDef = b2DefaultShapeDef();
+    shapeDef.density = 1.0f;
+    shapeDef.material.friction = 0.3f;
+    shapeDef.material.restitution = 0.2f;
 
-        float metabolicCost = 0.2;
-        float movementCost = 0.8;
+    // Create the shape
+    b2CreateCircleShape(bodyId, &shapeDef, &circle);
+}
 
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   
+void Creature::update() {
+    if (!isAlive()) return;
+    // Update position and rotation from Box2D body
+}
 
-};
+void Creature::addGenome(Genome genome) {
+    this->genome = new Genome(genome);  // Create a new copy on the heap
+    
+    // Create default neural net params
+    NeuralNetParams params;
+    params.isRunTypeActive = true;
+    params.shouldActivateInputs = true;
+    
+    // Create the neural network with the genome's neurons and links
+    this->nn = std::make_unique<NeuralNet>(
+        params,
+        this->genome->neurons,
+        this->genome->links
+    );
+}
 
+void Creature::die() {
+    isDead = true;
+    diedOn = time(nullptr);
 
+    if (genome) {
+        genome->fitness = fitness;
+    }
+    // TODO: Emit death signal
+}
 
-// class_name Creature
-// extends Node
+void Creature::deductHp(float damage) {
+    if (damage > hp) {
+        hp = 0;
+    } else {
+        hp -= damage;
+    }
+}
 
-// enum ACTION {
-// 	MOVE,
-// 	TURN,
-// }
+void Creature::deductEnergy(float cost) {
+    float diff = energy - cost;
+    if (diff < 0) {
+        energy = 0;
+        deductHp(abs(diff));
+    } else {
+        energy -= cost;
+    }
+}
 
-// # signals
-// signal death(organism: Creature)
+void Creature::processHp(float delta) {
+    if (hp <= 0) {
+        die();
+    }
+}
 
-// # hp
-// var _max_hp = 10.0
-// var _hp = _max_hp
+void Creature::processAge(float delta) {
+    age += delta;
+}
 
-// # energy
-// var _initial_energy = 20.0
-// var _max_energy = 100.0
-// var _energy = _initial_energy
+void Creature::processLivingCost(float delta) {
+    float cost = metabolicCost * delta;
+    if (isBodyMoving) {
+        cost += movementCost * delta;
+    }
+    deductEnergy(cost);
+}   
 
-// # sense
-// var _food_count = 0
-// var _food_wait = 0.0
+void Creature::processCooldowns(float delta) {
+    if (foodWait > 0) {
+        foodWait -= delta;
+    }
+}
 
-// # metabolism
-// var _metabolic_cost = 0.2
-// var _movement_cost = 0.8
+std::vector<float> Creature::senseState() const {
+    std::vector<float> senses;
+    senses.push_back(hp / maxHp);
+    senses.push_back(energy / maxEnergy);
+    return senses;
+}
 
-// # neural network
-// var _genome: Genome
-// var _nn: NeuralNet
+std::vector<float> Creature::sense() const {
+    std::vector<float> senses;
+    const std::vector<float> state = senseState();
+    // const std::vector<float> physicalState = sensePhysicalState();
+    // const std::vector<float> itemsInSight = senseItemsInSight();
+    
+    senses.insert(senses.end(), state.begin(), state.end());
+    // senses.insert(senses.end(), physicalState.begin(), physicalState.end());
+    // senses.insert(senses.end(), itemsInSight.begin(), itemsInSight.end());
+    return senses;
+}
 
-// # clock
-// var _clock: Timer
-// var _clock_speed = 2
+void Creature::act(const std::vector<float>& actions) {
+    actMove(actions[0]);
+    actTurn(actions[1]);
+}
 
-// # life-cycle
-// var _born_on
-// var _died_on
-// var _is_dead = false
-// var _is_born = false
-// var _age = 0.0
+void Creature::actMove(const float action) {
+    const float moveIntensity = Remap(action, 0, 1, -1, 1);
+    if (moveIntensity < -0.2 || moveIntensity > 0.2) {
+        isBodyMoving = true;
+        b2Vec2 finalForce = {0, 0};
+        b2Rot rotation = b2Body_GetRotation(bodyId);
+        if (moveIntensity > 0) {
+            finalForce = b2RotateVector(rotation, maxForce);
+            finalForce = b2MulSV(moveIntensity, finalForce);
+        } else {
+            finalForce = b2RotateVector(rotation, maxForce);
+            finalForce = b2MulSV(-1.0f * 0.2f * moveIntensity, finalForce);
+        }
+        b2Body_ApplyForceToCenter(bodyId, finalForce, true);
+    }
+}
 
-// # public
-// var family = Constants.Family.BASE
+void Creature::actTurn(const float action) {
+    const float turnIntensity = Remap(action, 0, 1, -1, 1);
+    if (turnIntensity < -0.2 || turnIntensity > 0.2) {
+        b2Body_ApplyTorque(bodyId, turnIntensity * maxTorque, true);
+    }
+}
 
-// @onready var body: CreatureBody = $Body
-
-// func _ready() -> void:
-// 	add_to_group("creatures")
-// 	_ready_body()
-// 	_ready_clock()
-
-// func _ready_body() -> void:
-// 	body.contact_monitor = true
-// 	body.max_contacts_reported = 1
-// 	body.body_entered.connect(_on_collision_body_entered)
-
-// func _ready_clock() -> void:
-// 	_clock = Timer.new()
-// 	_clock.timeout.connect(_on_clock_timeout)
-// 	add_child(_clock)
-// 	_clock.wait_time = 1.0 / _clock_speed
-// 	_is_born = true
-// 	_born_on = Time.get_unix_time_from_system()
-// 	_clock.start()
-
-// func _process(delta) -> void:
-// 	if _is_born and not _is_dead:
-// 		_process_hp(delta)
-// 		_process_age(delta)
-// 		_process_living_cost(delta)
-// 		_process_cooldowns(delta)
-
-// func _process_hp(_delta: float) -> void:
-// 	if _hp <= 0:
-// 		_die()
-
-// func _process_age(delta: float) -> void:
-// 	_age += delta
-
-// func _process_living_cost(delta: float) -> void:
-// 	var cost = _metabolic_cost * delta
-// 	if body.is_moving:
-// 		cost += _movement_cost * delta
-// 	_deduct_energy(cost)
-
-// func _process_cooldowns(delta: float) -> void:
-// 	if _food_wait > 0:
-// 		_food_wait -= delta
-
-// func _on_collision_body_entered(collision_body: Node) -> void:
-// 	if collision_body is ConsumableBody:
-// 		var fruit: Consumable = collision_body.get_parent()
-// 		if _energy <= _max_energy - fruit.ENERGY_VALUE and _food_wait <= 0:
-// 			_food_count += 1
-// 			_energy += fruit.ENERGY_VALUE
-// 			fruit.queue_free()
-// 			_food_wait = 1.0
-
-// func _on_clock_timeout() -> void:
-// 	if _is_born and not _is_dead:
-// 		# fitness
-// 		_genome.fitness = get_fitness()
-// 		# senses and actions
-// 		var senses = _sense()
-// 		var actions = _nn.update(senses)
-// 		_act(actions)
-
-// func _act(actions: Array[float]) -> void:
-// 	body.curr_actions = actions
-
-// func _sense() -> Array[float]:
-// 	var senses: Array[float] = []
-// 	senses.append_array(_sense_state())
-// 	senses.append_array(body.sense_physical_state())
-// 	senses.append_array(body._sense_items_in_sight())
-// 	return senses
-
-// func _sense_state() -> Array[float]:
-// 	var senses: Array[float] = []
-// 	senses.append(remap(_hp, 0, _max_hp, 0, 1))
-// 	senses.append(remap(_energy, 0, _max_energy, 0, 1))
-// 	return senses
-
-// func get_fitness() -> float:
-// 	var _fitness = 0.0
-// 	_fitness += _food_count
-// 	return _fitness
-
-// func _die() -> void:
-// 	_is_dead = true
-// 	_died_on = Time.get_unix_time_from_system()
-// 	_clock.stop()
-// 	_genome.fitness = get_fitness()
-// 	death.emit(self)
-
-// func _deduct_hp(damage: float) -> void:
-// 	if damage > _hp:
-// 		_hp = 0
-// 	else:
-// 		_hp -= damage
-
-// func _deduct_energy(cost: float) -> void:
-// 	var diff = _energy - cost
-// 	if diff < 0:
-// 		_energy = 0
-// 		_deduct_hp(absf(diff))
-// 	else:
-// 		_energy -= cost
-
-// func add_genome(input_genome: Genome) -> void:
-// 	_genome = input_genome
-// 	_nn = NeuralNet.new(_genome._params, _genome.neurons, _genome.links)
+float Creature::getFitness() const {
+    float fitness = 0.0;
+    fitness += foodCount;
+    return fitness;
+}

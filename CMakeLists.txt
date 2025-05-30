@@ -7,7 +7,8 @@ set(SOURCES
     src/main.cpp 
     src/ball.cpp 
     src/world.cpp 
-    src/wall.cpp)
+    src/wall.cpp
+    src/entities/creature.cpp)
 
 set(PROJECT_NAME le_monde)
 project(${PROJECT_NAME})
@@ -18,6 +19,7 @@ add_subdirectory(libs/libgame)
 add_executable(${PROJECT_NAME} ${SOURCES})
 target_include_directories(${PROJECT_NAME} PUBLIC 
     ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/libs/libgame/src
 )
 
 target_link_libraries(${PROJECT_NAME} PUBLIC neat_ga)

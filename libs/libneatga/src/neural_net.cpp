@@ -24,10 +24,10 @@ double ActivationFunc::activate(double weightedSum) const {
     }
 }
 
-NeuralNet::NeuralNet(NeuralNetParams& pNeuralNetParams,
+NeuralNet::NeuralNet(NeuralNetParams& neuralNetParams,
                      const unordered_map<NeuronId, Neuron>& neurons,
                      const unordered_map<InnovationId, Link>& links)
-    : pNeuralNetParams(pNeuralNetParams) {
+    : neuralNetParams(neuralNetParams) {
     
     // First create all nodes
     for (const auto& [neuronId, neuron] : neurons) {
@@ -89,7 +89,7 @@ NeuralNet::NeuralNet(NeuralNetParams& pNeuralNetParams,
     depth++;
 
     // In active mode, flush once. In snapshot mode, flush enough times to propagate through all layers
-    flushCount = pNeuralNetParams.isRunTypeActive ? 1 : depth + 1;
+    flushCount = neuralNetParams.isRunTypeActive ? 1 : depth + 1;
 }
 
 vector<double> NeuralNet::update(const vector<double>& inputValues) {
@@ -104,7 +104,7 @@ vector<double> NeuralNet::update(const vector<double>& inputValues) {
         auto it = nodes.find(nodeId);
         if (it != nodes.end()) {
             Node& node = it->second;
-            if (pNeuralNetParams.shouldActivateInputs) {
+            if (neuralNetParams.shouldActivateInputs) {
                 node.output = node.activationFunc.activate(inputValues[i]);
             } else {
                 node.output = inputValues[i];
@@ -116,7 +116,7 @@ vector<double> NeuralNet::update(const vector<double>& inputValues) {
     for (size_t flush = 0; flush < flushCount; ++flush) {
         // Store current outputs for snapshot mode
         unordered_map<NodeId, double> currentOutputs;
-        if (!pNeuralNetParams.isRunTypeActive) {
+        if (!neuralNetParams.isRunTypeActive) {
             // Store input node outputs
             for (NodeId nodeId : inputIds) {
                 auto it = nodes.find(nodeId);
@@ -146,7 +146,7 @@ vector<double> NeuralNet::update(const vector<double>& inputValues) {
                 const Node& node = it->second;
                 double weightedSum = 0.0;
                 for (const auto& [fromId, weight] : node.inputConnections) {
-                    if (pNeuralNetParams.isRunTypeActive) {
+                    if (neuralNetParams.isRunTypeActive) {
                         auto fromIt = nodes.find(fromId);
                         if (fromIt != nodes.end()) {
                             weightedSum += fromIt->second.output * weight;
@@ -166,7 +166,7 @@ vector<double> NeuralNet::update(const vector<double>& inputValues) {
                 const Node& node = it->second;
                 double weightedSum = 0.0;
                 for (const auto& [fromId, weight] : node.inputConnections) {
-                    if (pNeuralNetParams.isRunTypeActive) {
+                    if (neuralNetParams.isRunTypeActive) {
                         auto fromIt = nodes.find(fromId);
                         if (fromIt != nodes.end()) {
                             weightedSum += fromIt->second.output * weight;

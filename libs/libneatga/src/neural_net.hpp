@@ -89,7 +89,7 @@ public:
 class NeuralNet {
 public:
     /// Network configuration parameters
-    NeuralNetParams& pNeuralNetParams;
+    NeuralNetParams& neuralNetParams;
     /// Number of hidden layers in the network
     size_t depth;
     /// Number of times to flush the network (1 for active, depth for snapshot)
@@ -104,10 +104,10 @@ public:
     std::vector<NodeId> outputIds;
     
     /// Creates a new neural network
-    /// @param pNeuralNetParams Network configuration parameters
+    /// @param neuralNetParams Network configuration parameters
     /// @param neurons Map of neuron IDs to neuron objects
     /// @param links Map of innovation IDs to link objects
-    NeuralNet(NeuralNetParams& pNeuralNetParams,
+    NeuralNet(NeuralNetParams& neuralNetParams,
              const std::unordered_map<NeuronId, Neuron>& neurons,
              const std::unordered_map<InnovationId, Link>& links);
 
