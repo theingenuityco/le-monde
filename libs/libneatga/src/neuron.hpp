@@ -1,7 +1,5 @@
 #pragma once
 
-#include "raylib.h"
-
 /// Unique identifier for a neuron. It is an auto-incremented unsigned integer.
 /// The neuron_id is determined by the Innovations singleton
 typedef unsigned int NeuronId;
@@ -33,27 +31,34 @@ class Neuron {
         NeuronType neuronType;
         /// The spatial position is used for drawing the network, determining the depth of
         /// the network, and checking whether a link feeds backwards
-        Vector2 position;
+        /// Position x of the neuron in the network visualization
+        double positionX;
+        /// The spatial position is used for drawing the network, determining the depth of
+        /// the network, and checking whether a link feeds backwards
+        /// Position y of the neuron in the network visualization
+        double positionY;
         /// The activation curve of the neuron
-        float activationCurve;
+        double activationCurve;
         /// Set to true if this neuron has a link that connects back to itself
         bool isLoopback;
 
         /// Default constructor required for unordered_map
-        Neuron() : neuronId(0), neuronType(INPUT), position(Vector2{0.0f, 0.0f}), 
-                   activationCurve(1.0f), isLoopback(false) {}
+        Neuron() : neuronId(0), neuronType(INPUT), positionX(0.0), positionY(0.0), 
+                   activationCurve(1.0), isLoopback(false) {}
 
         /// Generate a new neuron
         /// @param neuronId The unique identifier for this neuron
         /// @param neuronType The type of neuron (INPUT, HIDDEN, or OUTPUT)
-        /// @param position The spatial position in the network
+        /// @param positionX Position x of the neuron in the network visualization
+        /// @param positionY Position y of the neuron in the network visualization
         /// @param activationCurve The activation function curve value
         /// @param isLoopback Whether this neuron has a self-connection
         Neuron(
             NeuronId neuronId, 
             NeuronType neuronType, 
-            Vector2 position, 
-            float activationCurve, 
+            double positionX, 
+            double positionY, 
+            double activationCurve, 
             bool isLoopback
         );
 

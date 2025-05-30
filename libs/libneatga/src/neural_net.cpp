@@ -32,7 +32,7 @@ NeuralNet::NeuralNet(NeuralNetParams& pNeuralNetParams,
     // First create all nodes
     for (const auto& [neuronId, neuron] : neurons) {
         ActivationFunc activationFunc(ActivationFuncType::Tanh, neuron.activationCurve);
-        Node node(neuronId, neuron.position, activationFunc);
+        Node node(neuronId, neuron.positionX, neuron.positionY, activationFunc);
         
         switch (neuron.neuronType) {
             case INPUT:
@@ -67,19 +67,19 @@ NeuralNet::NeuralNet(NeuralNetParams& pNeuralNetParams,
         [this](NodeId a, NodeId b) {
             const auto& nodeA = nodes.find(a)->second;
             const auto& nodeB = nodes.find(b)->second;
-            if (nodeA.position.x != nodeB.position.x) {
-                return nodeA.position.x < nodeB.position.x;
+            if (nodeA.positionX != nodeB.positionX) {
+                return nodeA.positionX < nodeB.positionX;
             }
-            return nodeA.position.y < nodeB.position.y;
+            return nodeA.positionY < nodeB.positionY;
         });
 
     // Calculate depth: number of unique x positions in hidden neurons only
     depth = 0;
-    float lastX = -numeric_limits<float>::infinity();
+    double lastX = -numeric_limits<double>::infinity();
 
     // Only count hidden layers
     for (NodeId id : hiddenIds) {
-        float x = nodes.find(id)->second.position.x;
+        double x = nodes.find(id)->second.positionX;
         if (x > lastX) {
             depth++;
             lastX = x;

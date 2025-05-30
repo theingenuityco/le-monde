@@ -95,7 +95,8 @@ TEST(NeuralNetTest, NetworkInitialization) {
     neurons.emplace(inputId, Neuron(
         inputId,
         INPUT,
-        Vector2{0.0f, 0.0f},
+        0.0,
+        0.0,
         1.0f,
         false
     ));
@@ -103,7 +104,8 @@ TEST(NeuralNetTest, NetworkInitialization) {
     neurons.emplace(outputId, Neuron(
         outputId,
         OUTPUT,
-        Vector2{1.0f, 0.0f},
+        1.0,
+        0.0,
         1.0f,
         false
     ));
@@ -134,7 +136,8 @@ TEST(NeuralNetTest, BiasNeuronInitialization) {
     neurons.emplace(biasId, Neuron(
         biasId,
         BIAS,
-        Vector2{0.0f, 0.0f},
+        0.0,
+        0.0,
         1.0f,
         false
     ));
@@ -161,7 +164,8 @@ TEST(NeuralNetTest, LinkInitialization) {
     neurons.emplace(neuron1Id, Neuron(
         neuron1Id,
         INPUT,
-        Vector2{0.0f, 0.0f},
+        0.0,
+        0.0,
         1.0f,
         false
     ));
@@ -169,7 +173,8 @@ TEST(NeuralNetTest, LinkInitialization) {
     neurons.emplace(neuron2Id, Neuron(
         neuron2Id,
         OUTPUT,
-        Vector2{1.0f, 0.0f},
+        1.0,
+        0.0,
         1.0f,
         false
     ));
@@ -221,7 +226,8 @@ TEST(NeuralNetTest, NodeSorting) {
     neurons.emplace(neuron1Id, Neuron(
         neuron1Id,
         HIDDEN,
-        Vector2{1.0f, 0.0f},
+        1.0,
+        0.0,
         1.0f,
         false
     ));
@@ -229,7 +235,8 @@ TEST(NeuralNetTest, NodeSorting) {
     neurons.emplace(neuron2Id, Neuron(
         neuron2Id,
         HIDDEN,
-        Vector2{0.0f, 1.0f},
+        0.0,
+        1.0,
         1.0f,
         false
     ));
@@ -237,7 +244,8 @@ TEST(NeuralNetTest, NodeSorting) {
     neurons.emplace(neuron3Id, Neuron(
         neuron3Id,
         HIDDEN,
-        Vector2{0.0f, 0.0f},
+        0.0,
+        0.0,
         1.0f,
         false
     ));
@@ -248,7 +256,7 @@ TEST(NeuralNetTest, NodeSorting) {
     for (NodeId id : network.hiddenIds) {
         auto nodeIt = network.nodes.find(id);
         ASSERT_NE(nodeIt, network.nodes.end());
-        xPositions.push_back(nodeIt->second.position.x);
+        xPositions.push_back(nodeIt->second.positionX);
     }
     vector<float> expectedXPositions{0.0f, 0.0f, 1.0f};
     EXPECT_EQ(xPositions, expectedXPositions);
@@ -257,7 +265,7 @@ TEST(NeuralNetTest, NodeSorting) {
     for (NodeId id : network.hiddenIds) {
         auto nodeIt = network.nodes.find(id);
         ASSERT_NE(nodeIt, network.nodes.end());
-        yPositions.push_back(nodeIt->second.position.y);
+        yPositions.push_back(nodeIt->second.positionY);
     }
     vector<float> expectedYPositions{0.0f, 1.0f, 0.0f};
     EXPECT_EQ(yPositions, expectedYPositions);
@@ -276,7 +284,8 @@ TEST(NeuralNetTest, SingleLayerUpdate) {
     neurons.emplace(inputId, Neuron(
         inputId,
         INPUT,
-        Vector2{0.0f, 0.0f},
+        0.0,
+        0.0,
         1.0f,
         false
     ));
@@ -284,7 +293,8 @@ TEST(NeuralNetTest, SingleLayerUpdate) {
     neurons.emplace(outputId, Neuron(
         outputId,
         OUTPUT,
-        Vector2{1.0f, 0.0f},
+        1.0,
+        0.0,
         1.0f,
         false
     ));
@@ -329,7 +339,8 @@ TEST(NeuralNetTest, InputValidation) {
     neurons.emplace(input1Id, Neuron(
         input1Id,
         INPUT,
-        Vector2{0.0f, 0.0f},
+        0.0,
+        0.0,
         1.0f,
         false
     ));
@@ -337,7 +348,8 @@ TEST(NeuralNetTest, InputValidation) {
     neurons.emplace(input2Id, Neuron(
         input2Id,
         INPUT,
-        Vector2{0.0f, 1.0f},
+        0.0,
+        1.0,
         1.0f,
         false
     ));
@@ -345,7 +357,8 @@ TEST(NeuralNetTest, InputValidation) {
     neurons.emplace(outputId, Neuron(
         outputId,
         OUTPUT,
-        Vector2{1.0f, 0.0f},
+        1.0,
+        0.0,
         1.0f,
         false
     ));
@@ -382,7 +395,8 @@ TEST(NeuralNetTest, ActiveVsSnapshotMode) {
     neurons.emplace(inputId, Neuron(
         inputId,
         INPUT,
-        Vector2{0.0f, 0.0f},
+        0.0,
+        0.0,
         1.0f,
         false
     ));
@@ -390,7 +404,8 @@ TEST(NeuralNetTest, ActiveVsSnapshotMode) {
     neurons.emplace(hiddenId, Neuron(
         hiddenId,
         HIDDEN,
-        Vector2{0.5f, 0.0f},
+        0.5,
+        0.0,
         1.0f,
         false
     ));
@@ -398,7 +413,8 @@ TEST(NeuralNetTest, ActiveVsSnapshotMode) {
     neurons.emplace(outputId, Neuron(
         outputId,
         OUTPUT,
-        Vector2{1.0f, 0.0f},
+        1.0,
+        0.0,
         1.0f,
         false
     ));
@@ -454,7 +470,8 @@ TEST(NeuralNetTest, MultipleLayerPropagation) {
     neurons.emplace(inputId, Neuron(
         inputId,
         INPUT,
-        Vector2{0.0f, 0.0f},
+        0.0,
+        0.0,
         1.0f,
         false
     ));
@@ -462,7 +479,8 @@ TEST(NeuralNetTest, MultipleLayerPropagation) {
     neurons.emplace(hidden1Id, Neuron(
         hidden1Id,
         HIDDEN,
-        Vector2{0.33f, 0.0f},
+        0.33,
+        0.0,
         1.0f,
         false
     ));
@@ -470,7 +488,8 @@ TEST(NeuralNetTest, MultipleLayerPropagation) {
     neurons.emplace(hidden2Id, Neuron(
         hidden2Id,
         HIDDEN,
-        Vector2{0.66f, 0.0f},
+        0.66,
+        0.0,
         1.0f,
         false
     ));
@@ -478,7 +497,8 @@ TEST(NeuralNetTest, MultipleLayerPropagation) {
     neurons.emplace(outputId, Neuron(
         outputId,
         OUTPUT,
-        Vector2{1.0f, 0.0f},
+        1.0,
+        0.0,
         1.0f,
         false
     ));

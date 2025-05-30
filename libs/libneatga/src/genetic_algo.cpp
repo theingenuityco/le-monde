@@ -3,7 +3,6 @@
 #include <cmath>
 #include <iostream>
 #include "genetic_algo.hpp"
-#include "raylib.h"
 
 using namespace std;
 
@@ -49,11 +48,13 @@ Genome* GeneticAlgorithm::createBaseGenome() {
     unordered_map<NeuronId, Neuron> outputNeurons;
 
     // Generate input neurons and bias neuron
-    Vector2 inputPos{0.0f, 0.0f};
-    float diff = 1.0f / numInputs;
+    double inputPosX = 0.0;
+    double inputPosY = 0.0;
+    double diff = 1.0 / numInputs;
     
     for (size_t i = 0; i < numInputs + 1; i++) {
-        Vector2 newPos = inputPos;
+        double newPosX = inputPosX;
+        double newPosY = inputPosY;
         NeuronType neuronType = INPUT;
         
         if (!madeBias) {
@@ -65,30 +66,34 @@ Genome* GeneticAlgorithm::createBaseGenome() {
         Neuron newNeuron(
             initialNeuronId,
             neuronType,
-            newPos,
+            newPosX,
+            newPosY,
             gaParams.defaultCurve,
             false
         );
         inputNeurons[initialNeuronId] = newNeuron;
-        inputPos.y += diff;
+        inputPosY += diff;
     }
 
     // Generate output neurons
-    float initialOutputY = 0.5f - (numOutputs * diff) / 2.0f;
-    Vector2 outputPos{1.0f, initialOutputY};
+    double initialOutputY = 0.5 - (numOutputs * diff) / 2.0;
+    double outputPosX = 1.0;
+    double outputPosY = initialOutputY;
     
     for (size_t i = 0; i < numOutputs; i++) {
-        Vector2 newPos = outputPos;
+        double newPosX = outputPosX;
+        double newPosY = outputPosY;
         initialNeuronId = innovations.storeNeuron(OUTPUT);
         Neuron newNeuron(
             initialNeuronId,
             OUTPUT,
-            newPos,
+            newPosX,
+            newPosY,
             gaParams.defaultCurve,
             false
         );
         outputNeurons[initialNeuronId] = newNeuron;
-        outputPos.y += diff;
+        outputPosY += diff;
     }
 
     // Merge input and output neurons

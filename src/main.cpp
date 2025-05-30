@@ -1,8 +1,5 @@
-#include "game.hpp"
-#include "ball.hpp"
-#include "world.hpp"
-#include "wall.hpp"
 #include <memory>
+#include "libgame/game.hpp"
 
 int main() {
     Game game;
