@@ -1,4 +1,5 @@
 #include "world.hpp"
+#include "coordinate.hpp"
 #include <stdexcept>
 #include <stdio.h>
 
@@ -12,7 +13,7 @@ World::World(Vector2 position, Vector2 size) : Object() {
   this->position = position;
   this->size = size;
 
-  b2SetLengthUnitsPerMeter(100.0f);
+  b2SetLengthUnitsPerMeter(Coordinate::PPM);
   b2WorldDef worldDef = b2DefaultWorldDef();
   worldDef.gravity = (b2Vec2){0.0f, 0.0f};
   b2worldId = b2CreateWorld(&worldDef);
@@ -22,5 +23,8 @@ World::World(Vector2 position, Vector2 size) : Object() {
 void World::update() { b2World_Step(b2worldId, 1.0f / 120.0f, 4); }
 
 void World::draw() {
-  DrawRectangle(position.x, position.y, size.x, size.y, RAYWHITE);
+  Vector2 screenPos = Coordinate::WorldToScreen(position);
+  Vector2 screenSize = Coordinate::WorldToScreen(size);
+
+  DrawRectangle(screenPos.x, screenPos.y, screenSize.x, screenSize.y, RAYWHITE);
 }

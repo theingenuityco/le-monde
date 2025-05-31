@@ -1,4 +1,8 @@
 #include "camera.hpp"
+#include "coordinate.hpp"
+
+float GameCamera::MIN_ZOOM = 0.1f / Coordinate::PPM; // 10x zoomed out from base
+float GameCamera::MAX_ZOOM = 10.0f / Coordinate::PPM; // 10x zoomed in from base
 
 GameCamera::GameCamera() {
   camera = {0};
@@ -6,8 +10,11 @@ GameCamera::GameCamera() {
   targetPosition = camera.target;
   camera.offset = (Vector2){400, 300};
   camera.rotation = 0.0f;
-  camera.zoom = 1.0f;
+
+  // Set initial zoom to match PPM scale (1 meter = PPM pixels)
+  camera.zoom = 1.0f / Coordinate::PPM;
   targetZoom = camera.zoom;
+
   smoothingFactor = 0.1f;
   zoomSmoothingFactor = 0.15f;
   invertedZoom = true;
@@ -26,8 +33,9 @@ void GameCamera::update() {
 
   if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
     Vector2 mouseDelta = GetMouseDelta();
-    mouseDelta = Vector2Scale(mouseDelta, 1.0f / camera.zoom);
-    targetPosition = Vector2Subtract(targetPosition, mouseDelta);
+    // Convert screen delta to world delta by dividing by current zoom
+    Vector2 worldDelta = Vector2Scale(mouseDelta, 1.0f / camera.zoom);
+    targetPosition = Vector2Subtract(targetPosition, worldDelta);
   }
 
   camera.target = Vector2Lerp(camera.target, targetPosition, smoothingFactor);
@@ -53,7 +61,10 @@ void GameCamera::update() {
   camera.zoom = Lerp(camera.zoom, targetZoom, zoomSmoothingFactor);
 }
 
-void GameCamera::setTarget(Vector2 target) { targetPosition = target; }
+void GameCamera::setTarget(Vector2 target) {
+  // Convert world position to screen position
+  targetPosition = Coordinate::WorldToScreen(target);
+}
 
 void GameCamera::setZoom(float zoom) {
   targetZoom = Clamp(zoom, MIN_ZOOM, MAX_ZOOM);

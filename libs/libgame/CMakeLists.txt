@@ -10,6 +10,7 @@ project(${PROJECT_NAME})
 set(SOURCES
     src/game.cpp
     src/camera.cpp
+    src/coordinate.cpp
 )
 
 find_package(raylib CONFIG REQUIRED)

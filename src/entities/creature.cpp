@@ -1,7 +1,7 @@
 #include "creature.hpp"
-#include "box2d/box2d.h"
+#include "coordinate.hpp"
+#include "game.hpp"
 #include "raymath.h"
-#include <cmath>
 
 Creature::Creature(b2WorldId worldId, CreatureFamily family, b2Vec2 position,
                    b2Rot rotation)
@@ -109,7 +109,6 @@ void Creature::processNeuralNet(float delta) {
 
 std::vector<double> Creature::sense() const {
   std::vector<double> senses = {};
-  printf("Sensing\n");
   const std::vector<double> state = senseState();
   const std::vector<double> physicalState = sensePhysicalState();
   const std::vector<double> itemsInSight = senseItemsInSight();
@@ -123,7 +122,6 @@ std::vector<double> Creature::senseState() const {
   std::vector<double> senses;
   senses.push_back(hp / maxHp);
   senses.push_back(energy / maxEnergy);
-  printf("Senses state: %d\n", (int)senses.size());
   return senses;
 }
 
@@ -136,7 +134,6 @@ std::vector<double> Creature::sensePhysicalState() const {
   senses.push_back(Remap(b2Atan2(velocity.y, velocity.x), -M_PI, M_PI, -1, 1));
   // TODO: needs to be 0 to 1
   senses.push_back(angularVelocity);
-  printf("Senses physical state: %d\n", (int)senses.size());
   return senses;
 }
 
@@ -188,7 +185,6 @@ std::vector<double> Creature::senseItemsInSight() const {
     senses.push_back(relativeAngle);
     senses.push_back(itemType);
   }
-  printf("Senses sight: %d\n", (int)senses.size());
   return senses;
 }
 
@@ -229,13 +225,15 @@ void Creature::draw() {
 void Creature::drawBody() {
   b2Vec2 position = b2Body_GetPosition(bodyId);
   b2Rot rotation = b2Body_GetRotation(bodyId);
-  DrawCircle(position.x, position.y, (size / 2.0f), BLUE);
+  Vector2 screenPos = Coordinate::WorldToScreen({position.x, position.y});
+  float screenSize = Coordinate::WorldToScreen(size);
+  DrawCircle(screenPos.x, screenPos.y, screenSize / 2.0f, BLUE);
 }
 
 void Creature::drawEyes() {
   b2Vec2 position = b2Body_GetPosition(bodyId);
   b2Rot rotation = b2Body_GetRotation(bodyId);
-  float eyeRadius = 0.2f * size;
+  float eyeRadius = Coordinate::WorldToScreen(0.2f * size);
   b2Vec2 eyePositions[2];
   eyePositions[0] = b2Add(
       position,
@@ -246,8 +244,10 @@ void Creature::drawEyes() {
       b2RotateVector(b2MakeRot(b2Rot_GetAngle(rotation) - (visionAngle / 2.0f)),
                      (b2Vec2){size * 0.5f, 0}));
   for (int i = 0; i < 2; i++) {
-    DrawCircle(eyePositions[i].x, eyePositions[i].y, eyeRadius, WHITE);
-    DrawCircle(eyePositions[i].x, eyePositions[i].y, 1, BLACK);
+    Vector2 screenEyePos =
+        Coordinate::WorldToScreen({eyePositions[i].x, eyePositions[i].y});
+    DrawCircle(screenEyePos.x, screenEyePos.y, eyeRadius, WHITE);
+    DrawCircle(screenEyePos.x, screenEyePos.y, 1, BLACK);
   }
 }
 

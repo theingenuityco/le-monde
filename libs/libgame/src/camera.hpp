@@ -1,5 +1,6 @@
 #pragma once
 
+#include "game.hpp"
 #include "raylib.h"
 #include "raymath.h"
 
@@ -21,8 +22,8 @@ public:
   float zoomSmoothingFactor;
   bool invertedZoom;
 
-  // Constants for zoom control
-  static constexpr float MIN_ZOOM = 0.1f;
-  static constexpr float MAX_ZOOM = 10.0f;
-  static constexpr float ZOOM_SPEED = 0.05f;
+  // Constants for zoom control - relative to base zoom (1/PPM)
+  static float MIN_ZOOM;                     // 10x zoomed out from base
+  static float MAX_ZOOM;                     // 10x zoomed in from base
+  static constexpr float ZOOM_SPEED = 0.03f; // Relative zoom speed
 };

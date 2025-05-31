@@ -22,7 +22,7 @@ float gaussian(float mean, float stddev) {
   return dis(gen);
 }
 
-const GaParams GeneticAlgorithm::gaParams = {.numBaseGenomes = 1000,
+const GaParams GeneticAlgorithm::gaParams = {.numBaseGenomes = 100000,
                                              .defaultCurve = 1.0,
                                              .numInitialLinks = 8,
                                              .wRange = 1.0,

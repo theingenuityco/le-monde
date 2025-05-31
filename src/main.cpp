@@ -1,4 +1,5 @@
 #include "ball.hpp"
+#include "camera.hpp"
 #include "entities/creature.hpp"
 #include "game.hpp"
 #include "genetic_algo.hpp"
@@ -25,9 +26,9 @@ int main() {
              {world.size.x - (thickness * 2), thickness},
              world.b2worldId); // Bottom
 
-  // Set camera bounds based on world dimensions
-  game.gameCamera.setBoundsFromWorld(world.position, world.size);
-  game.gameCamera.enableBounds(true);
+  // Set initial camera position to world center
+  game.gameCamera->setTarget({world.position.x + world.size.x / 2,
+                              world.position.y + world.size.y / 2});
 
   game.addObject(std::make_unique<World>(world));
   game.addObject(std::make_unique<Wall>(wall1));
@@ -36,11 +37,11 @@ int main() {
   game.addObject(std::make_unique<Wall>(wall4));
 
   GeneticAlgorithm ga(14, 2);
-  for (int i = 0; i < 10; i++) {
-    for (int j = 0; j < 10; j++) {
+  for (int i = 0; i < 30; i++) {
+    for (int j = 0; j < 30; j++) {
       auto creature = std::make_unique<Creature>(
           world.b2worldId, CreatureFamily::PIKI,
-          (b2Vec2){200.0f + i * 20.0f, 200.0f + j * 20.0f},
+          (b2Vec2){-300.0f + i * 20.0f, -300.0f + j * 20.0f},
           b2MakeRot((rand() / (float)RAND_MAX) * 4.0f * M_PI -
                     2.0f * M_PI)); // Random angle between -2π and 2π
       creature->addGenome(ga.acquireGenome());

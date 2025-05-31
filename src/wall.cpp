@@ -1,4 +1,5 @@
 #include "wall.hpp"
+#include "coordinate.hpp"
 
 Wall::Wall(Vector2 position, Vector2 size, b2WorldId worldId)
     : position(position), size(size) {
@@ -12,7 +13,10 @@ Wall::Wall(Vector2 position, Vector2 size, b2WorldId worldId)
 }
 
 void Wall::draw() {
-  DrawRectangle(position.x, position.y, size.x, size.y, LIGHTGRAY);
+  Vector2 screenPos = Coordinate::WorldToScreen(position);
+  Vector2 screenSize = Coordinate::WorldToScreen(size);
+  DrawRectangle(screenPos.x, screenPos.y, screenSize.x, screenSize.y,
+                LIGHTGRAY);
 }
 
 void Wall::update() {}
