@@ -1,104 +1,121 @@
-#include "object.hpp"
-#include "neural_net.hpp"
-#include "genome.hpp"
-#include "raylib.h"
+#pragma once
+
 #include "box2d/box2d.h"
+#include "genome.hpp"
+#include "neural_net.hpp"
+#include "object.hpp"
+#include "raylib.h"
 
 enum CreatureFamily {
-    // BASE,
-    PIKI, // prey
-    AIKO, // predator
-    // TODO: Add more families WTF?
-    // FOOD,
-    // PREY,
-    // PREDATOR,
-    // NEUTRAL,
-    // MUTANT,
-    // GOD,
-    // ANTI_GOD,
-    // ANTI_BASE,
-    // ANTI_FOOD,
-    // ANTI_PREY,
-    // ANTI_PREDATOR,
-    // ANTI_NEUTRAL,
-    // ANTI_MUTANT,
-    // ANTI_GOD,
-    // ANTI_BASE,
+  // BASE,
+  PIKI, // prey
+  AIKO, // predator
+  // TODO: Add more families WTF?
+  // FOOD,
+  // PREY,
+  // PREDATOR,
+  // NEUTRAL,
+  // MUTANT,
+  // GOD,
+  // ANTI_GOD,
+  // ANTI_BASE,
+  // ANTI_FOOD,
+  // ANTI_PREY,
+  // ANTI_PREDATOR,
+  // ANTI_NEUTRAL,
+  // ANTI_MUTANT,
+  // ANTI_GOD,
+  // ANTI_BASE,
 };
 
 class Creature : public Object {
-    public:
-        CreatureFamily family;
+public:
+  CreatureFamily family;
 
-        // Physics Body
-        b2BodyId bodyId;                  // Box2D body ID
-        float size;                       // Size of the creature
+  // Physics Body
+  b2BodyId bodyId{b2_nullBodyId}; // Box2D body ID
+  float size{10.0f};              // Size of the creature
 
-        // Neural Network Components
-        float clockSpeed;                  // Speed of the clock (in seconds)
-        Genome* genome;                    // Genetic information
-        std::unique_ptr<NeuralNet> nn;     // Neural network for decision making
+  // Neural Network Components
+  float maxClockWaitTime{0.2f}; // Maximum time between clock ticks (in seconds)
+  float clockWaitTime{0.0f};    // Time between clock ticks (in seconds)
+  Genome *genome{nullptr};      // Genetic information
+  std::unique_ptr<NeuralNet> nn{nullptr}; // Neural network for decision making
 
-        // Body
-        bool isBodyMoving;
+  // Body
+  bool isBodyMoving{false};
 
-        // Physics Properties
-        b2Vec2 maxForce;                  // Maximum force the creature can apply
-        float maxTorque;                   // Maximum turning force
+  // Physics Properties
+  b2Vec2 maxForce{10000.0f * 100.0f,
+                  0.0f};             // Maximum force the creature can apply
+  float maxTorque{1000.0f * 100.0f}; // Maximum turning force
 
-        // Health & Energy System
-        float maxHp;                       // Maximum health points
-        float hp;                          // Current health
-        float initialEnergy;               // Starting energy
-        float maxEnergy;                   // Maximum energy
-        float energy;                      // Current energy
+  // Health & Energy System
+  float maxHp{10.0f};         // Maximum health points
+  float hp{10.0f};            // Current health
+  float initialEnergy{20.0f}; // Starting energy
+  float maxEnergy{100.0f};    // Maximum energy
+  float energy{20.0f};        // Current energy
 
-        // Food & Metabolism
-        float foodCount;                   // Amount of food consumed
-        float foodWait;                    // Cooldown between eating
-        float metabolicCost;               // Base energy cost
-        float movementCost;                // Energy cost for movement
+  // Food & Metabolism
+  float foodCount{0.0f};     // Amount of food consumed
+  float foodWait{0.0f};      // Cooldown between eating
+  float metabolicCost{0.2f}; // Base energy cost
+  float movementCost{0.8f};  // Energy cost for movement
 
-        // Life Cycle
-        float age;                         // Creature's age
-        float bornOn;                      // Birth timestamp
-        float diedOn;                      // Death timestamp
-        bool isDead;                       // Death state
-        bool isBorn;                       // Birth state
-        float fitness;                     // Evolutionary fitness score
+  // Vision System
+  float visionAngle{120.0f};            // Total angle of vision in degrees
+  float visionRange{100.0f};            // How far the creature can see
+  int numVisionZones{3};                // Number of vision zones
+  int numRayCastsPerZone{12};           // Number of raycasts per zone
+  std::vector<b2RayCastInput> rayCasts; // Store raycast inputs
 
-        Creature(b2WorldId worldId, CreatureFamily family, b2Vec2 position, b2Rot rotation);
+  // Life Cycle
+  float age{0.0f};     // Creature's age
+  float bornOn{0.0f};  // Birth timestamp
+  float diedOn{0.0f};  // Death timestamp
+  bool isDead{false};  // Death state
+  bool isBorn{false};  // Birth state
+  float fitness{0.0f}; // Evolutionary fitness score
 
-        void addGenome(Genome genome);
+  Creature(b2WorldId worldId, CreatureFamily family, b2Vec2 position,
+           b2Rot rotation);
 
-        void processHp(float delta);
-        void processAge(float delta);
-        void processLivingCost(float delta);
-        void processCooldowns(float delta);
-        
-        void deductHp(float damage);
-        void deductEnergy(float cost);
-        float getFitness() const;
-        
-        // Neural network related methods
-        std::vector<float> sense() const;
-        std::vector<float> senseState() const;
+  void initBody(b2WorldId worldId, b2Vec2 position, b2Rot rotation);
+  void initRayCasts();
 
-        // Actions - Neural Network
-        void act(const std::vector<float>& actions);
-        void actMove(const float action);
-        void actTurn(const float action);
-        
-        // Life cycle methods
-        void die();
-        bool isAlive() const { return isBorn && !isDead; }
+  void addGenome(Genome *genome);
 
-        // Override Object methods
-        void update() override;
-        void draw() override;
+  void processHp(float delta);
+  void processAge(float delta);
+  void processLivingCost(float delta);
+  void processCooldowns(float delta);
+  void processNeuralNet(float delta);
+
+  // Sensing
+  std::vector<double> sense() const;
+  std::vector<double> senseState() const;
+  std::vector<double> sensePhysicalState() const;
+  std::vector<double> senseItemsInSight() const;
+
+  // Actions
+  void act(const std::vector<double> &actions);
+  void actMove(const double action);
+  void actTurn(const double action);
+
+  void deductHp(float damage);
+  void deductEnergy(float cost);
+  float getFitness() const;
+
+  // Life cycle methods
+  void die();
+  void update() override;
+
+  // Draw
+  void draw() override;
+  void drawBody();
+  void drawEyes();
 };
-
-
 
 // class_name Creature
 // extends Node
@@ -194,11 +211,10 @@ class Creature : public Object {
 // func _on_collision_body_entered(collision_body: Node) -> void:
 // 	if collision_body is ConsumableBody:
 // 		var fruit: Consumable = collision_body.get_parent()
-// 		if _energy <= _max_energy - fruit.ENERGY_VALUE and _food_wait <= 0:
-// 			_food_count += 1
-// 			_energy += fruit.ENERGY_VALUE
-// 			fruit.queue_free()
-// 			_food_wait = 1.0
+// 		if _energy <= _max_energy - fruit.ENERGY_VALUE and _food_wait <=
+// 0: 			_food_count += 1 			_energy +=
+// fruit.ENERGY_VALUE 			fruit.queue_free()
+// _food_wait = 1.0
 
 // func _on_clock_timeout() -> void:
 // 	if _is_born and not _is_dead:
@@ -255,7 +271,6 @@ class Creature : public Object {
 // 	_genome = input_genome
 // 	_nn = NeuralNet.new(_genome._params, _genome.neurons, _genome.links)
 
-
 // creature body
 // @tool
 // class_name CreatureBody
@@ -307,21 +322,21 @@ class Creature : public Object {
 // 		_action_turn(state)
 
 // func _action_move(state: PhysicsDirectBodyState2D) -> void:
-// 	#var wants_to_move_up = actions[ACTION.MOVE_UP] > 0.5 if is_auto else Input.is_action_pressed("ui_up")
-// 	#var wants_to_move_down = actions[ACTION.MOVE_DOWN] > 0.5 if is_auto else Input.is_action_pressed("ui_down")
-// 	var final_force = Vector2.ZERO
-// 	var move_intensity = remap(curr_actions[Piki.ACTION.MOVE], 0, 1, -1, 1)
-// 	if move_intensity < -0.2 or move_intensity > 0.2:
-// 		is_moving = true
-// 		if move_intensity > 0:
-// 			final_force = _thrust.rotated(rotation) * move_intensity
-// 		elif move_intensity < 0:
-// 			final_force = -1 * _thrust.rotated(rotation) * 0.2 * move_intensity
-	
+// 	#var wants_to_move_up = actions[ACTION.MOVE_UP] > 0.5 if is_auto else
+// Input.is_action_pressed("ui_up") 	#var wants_to_move_down =
+// actions[ACTION.MOVE_DOWN] > 0.5 if is_auto else
+// Input.is_action_pressed("ui_down") 	var final_force = Vector2.ZERO 	var
+// move_intensity = remap(curr_actions[Piki.ACTION.MOVE], 0, 1, -1, 1) 	if
+// move_intensity < -0.2 or move_intensity > 0.2: 		is_moving = true
+// if move_intensity > 0: 			final_force =
+// _thrust.rotated(rotation) * move_intensity 		elif move_intensity < 0:
+// 			final_force = -1 * _thrust.rotated(rotation) * 0.2 *
+// move_intensity
+
 // 	state.apply_force(final_force)
 
 // func _action_turn(state: PhysicsDirectBodyState2D) -> void:
-// 	var turn_intensity = remap(curr_actions[Piki.ACTION.TURN], 0, 1, -1, 1) 
+// 	var turn_intensity = remap(curr_actions[Piki.ACTION.TURN], 0, 1, -1, 1)
 // 	if turn_intensity < -0.2 or turn_intensity > 0.2:
 // 		state.apply_torque(turn_intensity * _torque)
 
@@ -334,8 +349,8 @@ class Creature : public Object {
 
 // func sense_physical_state() -> Array[float]:
 // 	var senses: Array[float] = []
-// 	senses.append(remap(linear_velocity.length(), 0, _thrust.length(), 0, 1))
-// 	senses.append(remap(linear_velocity.angle(), -PI, PI, -1, 1))
+// 	senses.append(remap(linear_velocity.length(), 0, _thrust.length(), 0,
+// 1)) 	senses.append(remap(linear_velocity.angle(), -PI, PI, -1, 1))
 // 	senses.append(remap(rotation, -PI, PI, -1, 1))
 // 	return senses
 
@@ -346,35 +361,35 @@ class Creature : public Object {
 // 		var relative_distance = 1.0
 // 		var relative_angle = 0.0
 // 		var item_type = 0.0
-		
-// 		for index in _no_of_ray_casts_per_zone:
-// 			var caster_index = (zone_index * _no_of_ray_casts_per_zone) + index
-// 			var caster = _ray_casts[caster_index]
-// 			caster.force_raycast_update()
-// 			if caster.is_colliding():
-// 				var collision_item = caster.get_collider()
-// 				var collision = caster.get_collision_point()
-				
-// 				var distance = global_position.distance_to(collision)
-// 				var angle = get_angle_to(collision)
-// 				var _relative_distance = remap(distance, 0, _vision_range, 0, 1)
-// 				var _relative_angle = remap(angle, -PI, PI, -1, 1)
-// 				var _item_type = _sense_item_type(collision_item)
 
-					
+// 		for index in _no_of_ray_casts_per_zone:
+// 			var caster_index = (zone_index *
+// _no_of_ray_casts_per_zone) + index 			var caster =
+// _ray_casts[caster_index] 			caster.force_raycast_update()
+// if caster.is_colliding(): 				var collision_item =
+// caster.get_collider() 				var collision =
+// caster.get_collision_point()
+
+// 				var distance =
+// global_position.distance_to(collision) 				var
+// angle = get_angle_to(collision) 				var
+// _relative_distance = remap(distance, 0, _vision_range, 0, 1)
+// var _relative_angle = remap(angle, -PI, PI, -1, 1)
+// var _item_type = _sense_item_type(collision_item)
+
 // 				if _relative_distance < relative_distance:
-// 					relative_distance = _relative_distance 
+// 					relative_distance = _relative_distance
 // 					relative_angle = _relative_angle
 // 					item_type = _item_type
-					
+
 // 		senses.append(relative_distance)
 // 		senses.append(relative_angle)
 // 		senses.append(item_type)
-		
+
 // 		relative_distance = 1.0
 // 		relative_angle = 1.0
 // 		item_type = 0.0
-	
+
 // 	return senses
 
 // func _sense_item_type(collision_item: Node2D) -> float:
