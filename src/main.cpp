@@ -1,6 +1,8 @@
 #include "ball.hpp"
 #include "camera.hpp"
+#include "constants.hpp"
 #include "entities/creature.hpp"
+#include "entities/piki.hpp"
 #include "game.hpp"
 #include "genetic_algo.hpp"
 #include "wall.hpp"
@@ -8,27 +10,29 @@
 #include <memory>
 
 int main() {
+  Game::createPhysicsWorld();
   Game game;
-  World world({-1000, -1000}, {2000, 2000});
+  World world;
 
   float thickness = 4.0f;
 
+  b2Vec2 worldPosition = Constants::WORLD_POSITION;
+  b2Vec2 worldSize = Constants::WORLD_SIZE;
+
   // Create walls
-  Wall wall1({world.position.x, world.position.y}, {thickness, world.size.y},
-             world.b2worldId); // Left
-  Wall wall2({world.position.x + thickness, world.position.y},
-             {world.size.x - (thickness * 2), thickness},
-             world.b2worldId); // Top
-  Wall wall3({world.position.x + world.size.x - thickness, world.position.y},
-             {thickness, world.size.y}, world.b2worldId); // Right
-  Wall wall4({world.position.x + thickness,
-              world.position.y + world.size.y - thickness},
-             {world.size.x - (thickness * 2), thickness},
-             world.b2worldId); // Bottom
+  Wall wall1({worldPosition.x, worldPosition.y},
+             {thickness, worldSize.y}); // Left
+  Wall wall2({worldPosition.x + thickness, worldPosition.y},
+             {worldSize.x - (thickness * 2), thickness}); // Top
+  Wall wall3({worldPosition.x + worldSize.x - thickness, worldPosition.y},
+             {thickness, worldSize.y}); // Right
+  Wall wall4(
+      {worldPosition.x + thickness, worldPosition.y + worldSize.y - thickness},
+      {worldSize.x - (thickness * 2), thickness}); // Bottom
 
   // Set initial camera position to world center
-  game.gameCamera->setTarget({world.position.x + world.size.x / 2,
-                              world.position.y + world.size.y / 2});
+  game.gameCamera->setTarget(Coordinate::WorldToScreen(
+      {worldPosition.x + worldSize.x / 2, worldPosition.y + worldSize.y / 2}));
 
   game.addObject(std::make_unique<World>(world));
   game.addObject(std::make_unique<Wall>(wall1));
@@ -37,11 +41,11 @@ int main() {
   game.addObject(std::make_unique<Wall>(wall4));
 
   GeneticAlgorithm ga(14, 2);
-  for (int i = 0; i < 30; i++) {
-    for (int j = 0; j < 30; j++) {
-      auto creature = std::make_unique<Creature>(
-          world.b2worldId, CreatureFamily::PIKI,
-          (b2Vec2){-300.0f + i * 20.0f, -300.0f + j * 20.0f},
+  for (int i = 0; i < 10; i++) {
+    for (int j = 0; j < 10; j++) {
+      const b2Vec2 position = {i * 40.0f, j * 40.0f};
+      auto creature = std::make_unique<Pikis>(
+          Game::physicsWorldId, CreatureFamily::PIKI, position,
           b2MakeRot((rand() / (float)RAND_MAX) * 4.0f * M_PI -
                     2.0f * M_PI)); // Random angle between -2π and 2π
       creature->addGenome(ga.acquireGenome());

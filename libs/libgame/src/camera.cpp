@@ -63,7 +63,7 @@ void GameCamera::update() {
 
 void GameCamera::setTarget(Vector2 target) {
   // Convert world position to screen position
-  targetPosition = Coordinate::WorldToScreen(target);
+  targetPosition = target;
 }
 
 void GameCamera::setZoom(float zoom) {

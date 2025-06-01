@@ -32,6 +32,10 @@ class Creature : public Object {
 public:
   CreatureFamily family;
 
+  // Spawnposition & rotation
+  b2Vec2 spawnPosition;
+  b2Rot spawnRotation;
+
   // Physics Body
   b2BodyId bodyId{b2_nullBodyId}; // Box2D body ID
   float size{10.0f};              // Size of the creature
@@ -46,7 +50,7 @@ public:
   bool isBodyMoving{false};
 
   // Physics Properties
-  b2Vec2 maxForce{10000.0f * 100.0f,
+  b2Vec2 maxForce{100000.0f * 100.0f,
                   0.0f};             // Maximum force the creature can apply
   float maxTorque{1000.0f * 100.0f}; // Maximum turning force
 
@@ -81,8 +85,9 @@ public:
   Creature(b2WorldId worldId, CreatureFamily family, b2Vec2 position,
            b2Rot rotation);
 
-  void initBody(b2WorldId worldId, b2Vec2 position, b2Rot rotation);
-  void initRayCasts();
+  void ready() override;
+  void readyBody(b2Vec2 position, b2Rot rotation);
+  void readyRayCasts();
 
   void addGenome(Genome *genome);
 

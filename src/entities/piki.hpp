@@ -20,4 +20,9 @@ class Pikis : public Creature {
 public:
   Pikis(b2WorldId worldId, CreatureFamily family, b2Vec2 position,
         b2Rot rotation);
+  void ready();
+  void readyBody();
+  void draw();
+  void drawBody();
+  void drawEyes();
 };

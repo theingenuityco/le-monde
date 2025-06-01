@@ -6,11 +6,12 @@
 
 class Wall : public Object {
 public:
-  Vector2 position;
-  Vector2 size;
+  b2Vec2 position;
+  b2Vec2 size;
   b2BodyId bodyId;
 
-  Wall(Vector2 position, Vector2 size, b2WorldId worldId);
+  Wall(b2Vec2 position, b2Vec2 size);
+  void ready();
   void update();
   void draw();
 };

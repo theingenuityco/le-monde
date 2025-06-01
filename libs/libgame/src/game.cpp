@@ -2,6 +2,14 @@
 #include "camera.hpp"
 
 const float Game::PPM = Coordinate::PPM; // Use the same PPM value as Coordinate
+b2WorldId Game::physicsWorldId = b2_nullWorldId;
+
+void Game::createPhysicsWorld() {
+  b2SetLengthUnitsPerMeter(Coordinate::PPM);
+  b2WorldDef worldDef = b2DefaultWorldDef();
+  worldDef.gravity = (b2Vec2){0.0f, 0.0f};
+  physicsWorldId = b2CreateWorld(&worldDef);
+}
 
 Game::Game() : numObjects(0), objects() {
   SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_WINDOW_RESIZABLE);
@@ -20,8 +28,13 @@ void Game::removeObject(int objectId) { objects.erase(objectId); }
 
 void Game::update() {
   for (auto &[id, object] : objects) {
+    if (!object->isReady) {
+      object->ready();
+      object->isReady = true;
+    }
     object->update();
   }
+  b2World_Step(physicsWorldId, 1.0f / 60.0f, 4);
   gameCamera->update();
 }
 

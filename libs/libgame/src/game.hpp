@@ -13,6 +13,8 @@ class Game {
 public:
   static const float PPM; // Pixels Per Meter - conversion factor between screen
                           // space and world space (100 pixels = 1 meter)
+  static b2WorldId physicsWorldId; // Physics world id
+
   GameCamera *gameCamera;
 
   size_t numObjects;
@@ -20,6 +22,8 @@ public:
 
   Game();
   ~Game();
+
+  static void createPhysicsWorld();
 
   void addObject(std::unique_ptr<Object> object);
   void removeObject(int objectId);

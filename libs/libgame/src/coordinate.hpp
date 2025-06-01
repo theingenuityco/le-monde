@@ -1,5 +1,6 @@
 #pragma once
 
+#include "box2d/box2d.h"
 #include "raylib.h"
 
 class Coordinate {
@@ -7,11 +8,11 @@ public:
   static const float PPM; // Pixels Per Meter - conversion factor between screen
                           // space and world space (100 pixels = 1 meter)
 
-  static Vector2 WorldToScreen(const Vector2 &worldPos) {
+  static Vector2 WorldToScreen(const b2Vec2 &worldPos) {
     return {worldPos.x * PPM, worldPos.y * PPM};
   }
 
-  static Vector2 ScreenToWorld(const Vector2 &screenPos) {
+  static b2Vec2 ScreenToWorld(const Vector2 &screenPos) {
     return {screenPos.x / PPM, screenPos.y / PPM};
   }
 

@@ -1,5 +1,8 @@
 #include "piki.hpp"
 #include "constants.hpp"
+#include "coordinate.hpp"
+#include "game.hpp"
+#include "raylib.h"
 
 Pikis::Pikis(b2WorldId worldId, CreatureFamily family, b2Vec2 position,
              b2Rot rotation)
@@ -16,41 +19,102 @@ Pikis::Pikis(b2WorldId worldId, CreatureFamily family, b2Vec2 position,
   //   energyValue = Constants::PIKI_ENERGY_VALUE;
 }
 
-void Creature::initBody(b2WorldId worldId, b2Vec2 position, b2Rot rotation) {
+void Pikis::ready() {
+  readyBody();
+  readyRayCasts();
+}
+
+void Pikis::readyBody() {
   b2BodyDef bodyDef = b2DefaultBodyDef();
   bodyDef.type = b2_dynamicBody;
-  bodyDef.position = position;
-  bodyDef.rotation = rotation;
+  bodyDef.position = spawnPosition;
+  bodyDef.rotation = spawnRotation;
   bodyDef.linearDamping = 0.0f;
   bodyDef.angularDamping = 0.0f;
-  bodyId = b2CreateBody(worldId, &bodyDef);
+  bodyId = b2CreateBody(Game::physicsWorldId, &bodyDef);
 
-  b2Circle circle;
-  circle.center = (b2Vec2){0, 0};
-  circle.radius = size / 2.0f;
+  b2Circle circleHead;
+  b2Circle circleBody;
+  b2Circle circleTail;
+
+  // Calculate radii first
+  circleHead.radius = 0.5f * (size / 2.0f);
+  circleBody.radius = 0.3f * (size / 2.0f);
+  circleTail.radius = 0.2f * (size / 2.0f);
+
+  // Calculate positions using the known radii
+  b2Vec2 headPosition = (b2Vec2){0, 0};
+  b2Vec2 bodyPosition = b2Add(
+      headPosition, (b2Vec2){-(circleHead.radius + circleBody.radius), 0});
+  b2Vec2 tailPosition = b2Add(
+      headPosition, (b2Vec2){-(circleHead.radius + (2 * circleBody.radius) +
+                               circleTail.radius),
+                             0});
+
+  // Set the centers after calculating positions
+  circleHead.center = headPosition;
+  circleBody.center = bodyPosition;
+  circleTail.center = tailPosition;
 
   b2ShapeDef shapeDef = b2DefaultShapeDef();
   shapeDef.density = 1.0f;
   shapeDef.material.friction = 0.3f;
   shapeDef.material.restitution = 0.2f;
 
-  b2CreateCircleShape(bodyId, &shapeDef, &circle);
+  b2CreateCircleShape(bodyId, &shapeDef, &circleHead);
+  b2CreateCircleShape(bodyId, &shapeDef, &circleBody);
+  b2CreateCircleShape(bodyId, &shapeDef, &circleTail);
 }
 
-// func _ready_collision_objects() -> void:
-// 	var collision_head: CollisionShape2D = $CollisionHead
-// 	var collision_body: CollisionShape2D = $CollisionBody
-// 	var collision_tail: CollisionShape2D = $CollisionTail
+void Pikis::draw() {
+  drawBody();
+  drawEyes();
+}
 
-// 	var head_radius = (0.5 * _size) / 2
-// 	var body_radius = (0.3 * _size) / 2
-// 	var tail_radius = (0.2 * _size) / 2
+void Pikis::drawBody() {
+  b2ShapeId shapes[3];
+  b2Body_GetShapes(bodyId, shapes, 3);
+  for (int i = 0; i < 3; i++) {
+    b2ShapeId shapeId = shapes[i];
+    const b2Circle circle = b2Shape_GetCircle(shapeId);
+    const b2Vec2 worldPosition = b2Body_GetWorldPoint(bodyId, circle.center);
+    const Vector2 position = Coordinate::WorldToScreen(worldPosition);
+    DrawCircle(position.x, position.y, circle.radius * Coordinate::PPM, BLUE);
+  }
+}
 
-// 	collision_head.shape.radius = head_radius
-// 	collision_body.shape.radius = body_radius
-// 	collision_tail.shape.radius = tail_radius
+void Pikis::drawEyes() {
+  // Get the head circle (last shape)
+  b2ShapeId shapes[3];
+  b2Body_GetShapes(bodyId, shapes, 3);
+  // Use last shape as head
+  const b2Circle headCircle = b2Shape_GetCircle(shapes[2]);
 
-// 	collision_head.position = Vector2.ZERO
-// 	collision_body.position = Vector2(-(head_radius + body_radius), 0)
-// 	collision_tail.position = Vector2(-(head_radius + (2 * body_radius) +
-// tail_radius), 0)
+  float eyeRadius = Coordinate::WorldToScreen(0.15f * size);
+  float eyeDistance = headCircle.radius * 0.9f; // Distance from center to eye
+  float eyeAngleOffset =
+      M_PI / 3.0f; // Radians, adjust for how far apart the eyes are
+
+  // The head's center is already in world space and oriented
+  // So we just need to offset the eyes relative to the head's orientation
+  b2Rot headRot = b2Body_GetRotation(bodyId);
+  float headAngle = b2Rot_GetAngle(headRot);
+
+  // Calculate eye positions relative to the head's orientation
+  b2Vec2 leftEyeOffset = b2RotateVector(b2MakeRot(headAngle + eyeAngleOffset),
+                                        (b2Vec2){eyeDistance, 0});
+  b2Vec2 rightEyeOffset = b2RotateVector(b2MakeRot(headAngle - eyeAngleOffset),
+                                         (b2Vec2){eyeDistance, 0});
+
+  b2Vec2 eyePositions[2];
+  eyePositions[0] = b2Add(headCircle.center, leftEyeOffset);
+  eyePositions[1] = b2Add(headCircle.center, rightEyeOffset);
+
+  for (int i = 0; i < 2; i++) {
+    Vector2 screenEyePos = Coordinate::WorldToScreen(
+        b2Body_GetWorldPoint(bodyId, eyePositions[i]));
+    DrawCircle(screenEyePos.x, screenEyePos.y, eyeRadius, WHITE);
+    DrawCircle(screenEyePos.x, screenEyePos.y, eyeRadius * 0.3f,
+               BLACK); // Pupil
+  }
+}

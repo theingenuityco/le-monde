@@ -3,25 +3,30 @@
 #include "game.hpp"
 #include "raymath.h"
 
-Creature::Creature(b2WorldId worldId, CreatureFamily family, b2Vec2 position,
-                   b2Rot rotation)
+Creature::Creature(b2WorldId worldId, CreatureFamily family,
+                   b2Vec2 spawnPosition, b2Rot spawnRotation)
     : family(family) {
+  this->spawnPosition = spawnPosition;
+  this->spawnRotation = spawnRotation;
   hp = maxHp;
   energy = initialEnergy;
   isBorn = true;
   bornOn = time(nullptr);
-  initBody(worldId, position, rotation);
-  initRayCasts();
 }
 
-void Creature::initBody(b2WorldId worldId, b2Vec2 position, b2Rot rotation) {
+void Creature::ready() {
+  readyBody(spawnPosition, spawnRotation);
+  readyRayCasts();
+}
+
+void Creature::readyBody(b2Vec2 position, b2Rot rotation) {
   b2BodyDef bodyDef = b2DefaultBodyDef();
   bodyDef.type = b2_dynamicBody;
   bodyDef.position = position;
   bodyDef.rotation = rotation;
   bodyDef.linearDamping = 0.0f;
   bodyDef.angularDamping = 0.0f;
-  bodyId = b2CreateBody(worldId, &bodyDef);
+  bodyId = b2CreateBody(Game::physicsWorldId, &bodyDef);
 
   b2Circle circle;
   circle.center = (b2Vec2){0, 0};
@@ -35,7 +40,7 @@ void Creature::initBody(b2WorldId worldId, b2Vec2 position, b2Rot rotation) {
   b2CreateCircleShape(bodyId, &shapeDef, &circle);
 }
 
-void Creature::initRayCasts() {
+void Creature::readyRayCasts() {
   // Create ray casters and store them in a vector
   float castAngle = -visionAngle / 2.0f;
   int numRayCasts = numVisionZones * numRayCastsPerZone;
@@ -225,7 +230,8 @@ void Creature::draw() {
 void Creature::drawBody() {
   b2Vec2 position = b2Body_GetPosition(bodyId);
   b2Rot rotation = b2Body_GetRotation(bodyId);
-  Vector2 screenPos = Coordinate::WorldToScreen({position.x, position.y});
+
+  Vector2 screenPos = Coordinate::WorldToScreen(position);
   float screenSize = Coordinate::WorldToScreen(size);
   DrawCircle(screenPos.x, screenPos.y, screenSize / 2.0f, BLUE);
 }
@@ -244,8 +250,7 @@ void Creature::drawEyes() {
       b2RotateVector(b2MakeRot(b2Rot_GetAngle(rotation) - (visionAngle / 2.0f)),
                      (b2Vec2){size * 0.5f, 0}));
   for (int i = 0; i < 2; i++) {
-    Vector2 screenEyePos =
-        Coordinate::WorldToScreen({eyePositions[i].x, eyePositions[i].y});
+    Vector2 screenEyePos = Coordinate::WorldToScreen(eyePositions[i]);
     DrawCircle(screenEyePos.x, screenEyePos.y, eyeRadius, WHITE);
     DrawCircle(screenEyePos.x, screenEyePos.y, 1, BLACK);
   }

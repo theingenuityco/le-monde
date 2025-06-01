@@ -8,7 +8,8 @@ set(SOURCES
     src/ball.cpp 
     src/world.cpp 
     src/wall.cpp
-    src/entities/creature.cpp)
+    src/entities/creature.cpp
+    src/entities/piki.cpp)
 
 set(PROJECT_NAME le_monde)
 project(${PROJECT_NAME})

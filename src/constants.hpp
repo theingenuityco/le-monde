@@ -4,11 +4,8 @@
 
 namespace Constants {
 // World bounds
-inline constexpr b2Vec2 WORLD_BOUND_TOP{2000.0, 0.0};
-inline constexpr b2Vec2 WORLD_BOUND_RIGHT{4000.0, 1000.0};
-inline constexpr b2Vec2 WORLD_BOUND_BOTTOM{2000.0, 2000.0};
-inline constexpr b2Vec2 WORLD_BOUND_LEFT{0.0, 1000.0};
-inline constexpr double WORLD_SELECTOR_SIZE = 100.0;
+inline constexpr b2Vec2 WORLD_POSITION{-1000.0, -1000.0};
+inline constexpr b2Vec2 WORLD_SIZE{2000.0, 2000.0};
 
 // Spawner constants
 inline constexpr double SPAWNER_BODY_SIZE = 60.0;
