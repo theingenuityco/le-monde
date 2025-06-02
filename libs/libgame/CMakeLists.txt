@@ -1,0 +1,46 @@
+cmake_minimum_required(VERSION 3.15)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+set(PROJECT_NAME le_monde_game)
+
+project(${PROJECT_NAME})
+
+set(SOURCES
+    src/game.cpp
+    src/camera.cpp
+    src/coordinate.cpp
+)
+
+find_package(raylib CONFIG REQUIRED)
+find_package(box2d CONFIG REQUIRED)
+find_package(glfw3 CONFIG REQUIRED)
+
+add_library(${PROJECT_NAME} ${SOURCES})
+
+# Create virtual include structure
+target_include_directories(${PROJECT_NAME}
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
+        $<INSTALL_INTERFACE:include>
+)
+
+target_link_libraries(${PROJECT_NAME} PUBLIC raylib)
+target_link_libraries(${PROJECT_NAME} PUBLIC box2d::box2d)
+target_link_libraries(${PROJECT_NAME} PUBLIC glfw)
+
+# Web Configurations
+if ("${PLATFORM}" STREQUAL "Web")
+    # Tell Emscripten to build an example.html file.
+    set_target_properties(${PROJECT_NAME} PROPERTIES SUFFIX ".html")
+    target_link_options(${PROJECT_NAME} PUBLIC -sUSE_GLFW=3 PUBLIC --preload-file resources)
+endif()
+
+# Checks if OSX and links appropriate frameworks (Only required on MacOS)
+if (APPLE)
+    find_library(IOKIT IOKit REQUIRED)
+    find_library(COCOA Cocoa REQUIRED)
+    find_library(OPENGL OpenGL REQUIRED)
+    target_link_libraries(${PROJECT_NAME} PUBLIC ${IOKIT} ${COCOA} ${OPENGL})
+endif()

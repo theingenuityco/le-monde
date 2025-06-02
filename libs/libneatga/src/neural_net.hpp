@@ -6,7 +6,6 @@
 #include <cmath>
 #include <algorithm>
 #include <stdexcept>
-#include "raylib.h"
 #include "neuron.hpp"
 #include "link.hpp"
 
@@ -57,8 +56,10 @@ using NodeId = size_t;
 struct Node {
     /// Unique identifier for this node
     NodeId nodeId;
-    /// Position of the node in the network visualization
-    Vector2 position;
+    /// Position x of the node in the network visualization
+    double positionX;
+    /// Position y of the node in the network visualization
+    double positionY;
     /// Current output value of the node
     double output;
     /// List of input connections with their weights
@@ -68,10 +69,11 @@ struct Node {
 
     /// Creates a new node
     /// @param nodeId Unique identifier for the node
-    /// @param position Position in the network visualization
+    /// @param positionX Position x in the network visualization
+    /// @param positionY Position y in the network visualization
     /// @param func Activation function to use
-    Node(NodeId nodeId, const Vector2& position, const ActivationFunc& func)
-        : nodeId(nodeId), position(position), output(0.0), activationFunc(func) {}
+    Node(NodeId nodeId, double_t positionX, double_t positionY, const ActivationFunc& func)
+        : nodeId(nodeId), positionX(positionX), positionY(positionY), output(0.0), activationFunc(func) {}
 };
 
 /// Parameters for configuring neural network behavior
@@ -87,7 +89,7 @@ public:
 class NeuralNet {
 public:
     /// Network configuration parameters
-    NeuralNetParams& pNeuralNetParams;
+    NeuralNetParams& neuralNetParams;
     /// Number of hidden layers in the network
     size_t depth;
     /// Number of times to flush the network (1 for active, depth for snapshot)
@@ -102,10 +104,10 @@ public:
     std::vector<NodeId> outputIds;
     
     /// Creates a new neural network
-    /// @param pNeuralNetParams Network configuration parameters
+    /// @param neuralNetParams Network configuration parameters
     /// @param neurons Map of neuron IDs to neuron objects
     /// @param links Map of innovation IDs to link objects
-    NeuralNet(NeuralNetParams& pNeuralNetParams,
+    NeuralNet(NeuralNetParams& neuralNetParams,
              const std::unordered_map<NeuronId, Neuron>& neurons,
              const std::unordered_map<InnovationId, Link>& links);
 
