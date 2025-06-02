@@ -1,13 +1,13 @@
-#include "object.hpp"
-#include "raylib.h"
-#include "box2d/box2d.h"
+#include "game.hpp"
 
-class World: public Object {
-    public:
-        Vector2 position;
-        Vector2 size;
-        b2WorldId b2worldId;
-        World(Vector2 position, Vector2 size);
-        void update();
-        void draw();
+class World {
+public:
+  b2Vec2 position;
+  b2Vec2 size;
+  Game *game;
+  World(Game *game, b2Vec2 position, b2Vec2 size);
+
+  void createBounds();
+  void createBackground();
+  void createCreatures();
 };

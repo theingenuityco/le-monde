@@ -2,8 +2,6 @@
 #include <algorithm>
 #include "genome.hpp"
 #include "mutation.hpp"
-#include "raylib.h"
-
 
 // Standard library types
 using std::random_device;
@@ -128,9 +126,9 @@ void GenomeBuilder::addNewLink(Innovations& innovations) {
             if (from.first == to.first ||                                    // No self-connections
                 to.second.neuronType == INPUT ||                             // No connections to input neurons
                 to.second.neuronType == BIAS ||                              // No connections to bias neurons
-                (genomeParams.noFeedback && (from.second.position.x > to.second.position.x)) || // Check feedback prevention
-                (from.second.position.x == 0.0f && to.second.position.x == 0.0f) ||       // No connections between input layer
-                (from.second.position.x == 1.0f && to.second.position.x == 1.0f)) {       // No connections between output layer
+                (genomeParams.noFeedback && (from.second.positionX > to.second.positionX)) || // Check feedback prevention
+                (from.second.positionX == 0.0f && to.second.positionX == 0.0f) ||       // No connections between input layer
+                (from.second.positionX == 1.0f && to.second.positionX == 1.0f)) {       // No connections between output layer
                 continue;
             }
             
@@ -156,7 +154,7 @@ void GenomeBuilder::addNewLink(Innovations& innovations) {
     Link link(
         innovId,
         weightDist(gen),
-        from->position.x > to->position.x,
+        from->positionX > to->positionX,
         from->neuronId,
         to->neuronId,
         false
@@ -278,7 +276,7 @@ void GenomeBuilder::addNewNeuron(Innovations* innovations) {
             }
             size_t hiddenCount = neurons.size() - numInputs - numOutputs - 1; // -1 for bias
             if (hiddenCount < genomeParams.chainThreshold) {
-                if (fmod(from.position.x, 1.0f) + fmod(to.position.x, 1.0f) != 0.0f) {
+                if (fmod(from.positionX, 1.0f) + fmod(to.positionX, 1.0f) != 0.0f) {
                     continue;
                 }
             }
@@ -304,15 +302,14 @@ void GenomeBuilder::addNewNeuron(Innovations* innovations) {
             auto [link1InnovId, splitNeuronId, link2InnovId] = innovations->checkOrAddSplit(pair);
             
             // Create the new neuron at the midpoint
-            Vector2 midPoint = {
-                (from.position.x + to.position.x) / 2.0f,
-                (from.position.y + to.position.y) / 2.0f
-            };  
+            const double midPointX = (from.positionX + to.positionX) / 2.0;
+            const double midPointY = (from.positionY + to.positionY) / 2.0;
             
             Neuron splitNeuron(
                 splitNeuronId,
                 HIDDEN,
-                midPoint,
+                midPointX,
+                midPointY,
                 genomeParams.defaultActivationCurve,
                 false
             );

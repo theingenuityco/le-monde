@@ -3,22 +3,25 @@
 Neuron::Neuron(
     NeuronId neuronId, 
     NeuronType neuronType, 
-    Vector2 position, 
-    float activationCurve, 
+    double positionX, 
+    double positionY, 
+    double activationCurve, 
     bool isLoopback
-) {
-    this->neuronId = neuronId;
-    this->neuronType = neuronType;
-    this->position = position;
-    this->activationCurve = activationCurve;
-    this->isLoopback = isLoopback;
+) : neuronId(neuronId),
+    neuronType(neuronType),
+    positionX(positionX),
+    positionY(positionY),
+    activationCurve(activationCurve),
+    isLoopback(isLoopback)
+{
 }
 
 Neuron* Neuron::clone() {
     return new Neuron(
         neuronId, 
         neuronType, 
-        position, 
+        positionX, 
+        positionY, 
         activationCurve, 
         isLoopback
     );

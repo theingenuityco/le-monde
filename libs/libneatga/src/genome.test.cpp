@@ -27,19 +27,19 @@ protected:
         // Add input neurons
         for (size_t i = 0; i < 3; i++) {
             NeuronId neuronId = innovations->storeNeuron(INPUT);
-            Neuron neuron(neuronId, INPUT, {0.0f, static_cast<float>(i)}, 1.0, false);
+            Neuron neuron(neuronId, INPUT, 0.0, i, 1.0, false);
             builder.addNeuron(neuron);
         }
         
         // Add bias neuron
         NeuronId biasId = innovations->storeNeuron(BIAS);
-        Neuron biasNeuron(biasId, BIAS, {0.0f, 3.0f}, 1.0, false);
+        Neuron biasNeuron(biasId, BIAS, 0.0, 3.0, 1.0, false);
         builder.addNeuron(biasNeuron);
         
         // Add output neurons
         for (size_t i = 0; i < 2; i++) {
             NeuronId neuronId = innovations->storeNeuron(OUTPUT);
-            Neuron neuron(neuronId, OUTPUT, {1.0f, static_cast<float>(i)}, 1.0, false);
+            Neuron neuron(neuronId, OUTPUT, 1.0, i, 1.0, false);
             builder.addNeuron(neuron);
         }
         
@@ -69,7 +69,7 @@ TEST_F(GenomeTest, GenomeBuilderOperations) {
     
     // Add a neuron
     NeuronId neuronId = innovations->storeNeuron(INPUT);
-    Neuron neuron(neuronId, INPUT, {0.0f, 0.0f}, 1.0, false);
+    Neuron neuron(neuronId, INPUT, 0.0, 0.0, 1.0, false);
     builder.addNeuron(neuron);
     
     // Set genome ID and generation
