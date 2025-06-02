@@ -23,7 +23,7 @@ inline constexpr double PIKI_MAX_TURN_SPEED = 10.0;
 inline constexpr double PIKI_VISION_RANGE = 1000.0;
 inline constexpr double PIKI_VISION_ANGLE = 180.0; // in degrees
 inline constexpr double PIKI_SIZE = 10.0;
-inline constexpr double PIKI_CLOCK_SPEED = 5.0; // in Hz
+inline constexpr double PIKI_CLOCK_SPEED = 10.0; // in Hz
 
 // Aiko constants
 inline constexpr double AIKO_MAX_HP = 10.0;

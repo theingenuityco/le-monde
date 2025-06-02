@@ -2,6 +2,7 @@
 #include "raylib.h"
 #define RAYGUI_IMPLEMENTATION
 #include "raygui.h"
+#include "texture_manager.hpp"
 
 Toolbar::Toolbar() : Entity(EntityType::EntityGui) {
   // Initialize texture as null
@@ -9,28 +10,17 @@ Toolbar::Toolbar() : Entity(EntityType::EntityGui) {
 }
 
 Toolbar::~Toolbar() {
-  if (pikisTexture.id != 0) {
-    UnloadTexture(pikisTexture);
-  }
+  // No need to unload texture as it's managed by TextureManager
 }
 
 void Toolbar::ready() {
-  // Load Pikis texture
-  Image pikisImage = GenImageColor(40, 40, WHITE);
-  // Draw a simple Pikis face on the image
-  ImageDrawCircle(&pikisImage, 20, 15, 5, BLACK); // Left eye
-  ImageDrawCircle(&pikisImage, 30, 15, 5, BLACK); // Right eye
-  ImageDrawCircle(&pikisImage, 25, 25, 8, BLACK); // Mouth
-  pikisTexture = LoadTextureFromImage(pikisImage);
-  UnloadImage(pikisImage);
+  auto &textureManager = TextureManager::getInstance();
+  pikisTexture = textureManager.getTexture("piki");
 }
 
 void Toolbar::update() {}
 
 void Toolbar::draw() {
-  if (pikisTexture.id != 0) {
-    DrawTexture(pikisTexture, 20, 20, WHITE);
-  }
 
   const float slotSize = 40.0f;
   const float padding = 5.0f;
@@ -56,11 +46,23 @@ void Toolbar::draw() {
       if (GuiButton(slotRect, "")) {
         pikisButtonPressed = !pikisButtonPressed;
       }
-      // Draw Pikis texture centered in the slot
+      // Draw Pikis texture centered and scaled in the slot
       if (pikisTexture.id != 0) {
-        float texX = slotRect.x + (slotRect.width - pikisTexture.width) / 2;
-        float texY = slotRect.y + (slotRect.height - pikisTexture.height) / 2;
-        DrawTexture(pikisTexture, texX, texY, WHITE);
+        // Calculate scale to fit within slot while maintaining aspect ratio
+        float scale = fminf(slotSize / pikisTexture.width,
+                            slotSize / pikisTexture.height);
+        float scaledWidth = pikisTexture.width * scale;
+        float scaledHeight = pikisTexture.height * scale;
+
+        // Center the scaled texture in the slot
+        float texX = slotRect.x + (slotRect.width - scaledWidth) / 2;
+        float texY = slotRect.y + (slotRect.height - scaledHeight) / 2;
+
+        // Draw the scaled texture
+        DrawTexturePro(
+            pikisTexture,
+            {0, 0, (float)pikisTexture.width, (float)pikisTexture.height},
+            {texX, texY, scaledWidth, scaledHeight}, {0, 0}, 0, WHITE);
       }
     } else {
       // Numbered slots

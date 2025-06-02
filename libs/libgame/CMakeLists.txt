@@ -12,6 +12,7 @@ set(SOURCES
     src/entity.cpp
     src/camera.cpp
     src/coordinate.cpp
+    src/texture_manager.cpp
 )
 
 find_package(raylib CONFIG REQUIRED)

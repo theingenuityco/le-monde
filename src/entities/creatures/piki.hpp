@@ -1,4 +1,6 @@
+#pragma once
 #include "creature.hpp"
+#include "texture_manager.hpp"
 
 // class_name Piki
 // extends Creature
@@ -25,4 +27,8 @@ public:
   void draw() override;
   void drawBody();
   void drawEyes();
+
+private:
+  static constexpr const char *PIKI_TEXTURE_KEY = "piki";
+  void readyTexture();
 };
