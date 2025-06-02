@@ -1,13 +1,7 @@
 #include "camera.hpp"
 #include "constants.hpp"
-#include "entities/background.hpp"
-#include "entities/creatures/creature.hpp"
-#include "entities/creatures/piki.hpp"
-#include "entities/wall.hpp"
 #include "game.hpp"
-#include "genetic_algo.hpp"
 #include "world.hpp"
-#include <memory>
 
 int main() {
   Game::createPhysicsWorld();
