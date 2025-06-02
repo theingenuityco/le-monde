@@ -1,4 +1,5 @@
 #include "creature.hpp"
+#include "constants.hpp"
 #include "coordinate.hpp"
 #include "game.hpp"
 #include "raymath.h"
@@ -199,23 +200,32 @@ void Creature::act(const std::vector<double> &actions) {
 }
 
 void Creature::actMove(const double action) {
+  b2Vec2 velocity = b2Body_GetLinearVelocity(bodyId);
+  float speed = b2Length(velocity);
+  if (speed >= maxSpeed) {
+    return;
+  }
   const double moveIntensity = Remap(action, 0, 1, -1, 1);
   if (moveIntensity < -0.2 || moveIntensity > 0.2) {
     isBodyMoving = true;
-    b2Vec2 finalForce = {0, 0};
+    b2Vec2 finalImpulse = {0, 0};
     b2Rot rotation = b2Body_GetRotation(bodyId);
     if (moveIntensity > 0) {
-      finalForce = b2RotateVector(rotation, maxForce);
-      finalForce = b2MulSV(moveIntensity, finalForce);
+      finalImpulse = b2RotateVector(rotation, maxForce);
+      finalImpulse = b2MulSV(moveIntensity, finalImpulse);
     } else {
-      finalForce = b2RotateVector(rotation, maxForce);
-      finalForce = b2MulSV(-1.0f * 0.2f * moveIntensity, finalForce);
+      finalImpulse = b2RotateVector(rotation, maxForce);
+      finalImpulse = b2MulSV(-1.0f * 0.2f * moveIntensity, finalImpulse);
     }
-    b2Body_ApplyForceToCenter(bodyId, finalForce, true);
+    b2Body_ApplyLinearImpulseToCenter(bodyId, finalImpulse, true);
   }
 }
 
 void Creature::actTurn(const double action) {
+  float angularVelocity = b2Body_GetAngularVelocity(bodyId);
+  if (abs(angularVelocity) >= maxTurnSpeed) {
+    return;
+  }
   const double turnIntensity = Remap(action, 0, 1, -1, 1);
   if (turnIntensity < -0.2 || turnIntensity > 0.2) {
     b2Body_ApplyTorque(bodyId, turnIntensity * maxTorque, true);

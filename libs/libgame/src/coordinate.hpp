@@ -5,18 +5,15 @@
 
 class Coordinate {
 public:
-  static const float PPM; // Pixels Per Meter - conversion factor between screen
-                          // space and world space (100 pixels = 1 meter)
+  /// Pixels Per Meter - conversion factor between screen space and world space
+  /// (100 pixels = 1 meter)
+  static const double PPM;
 
-  static Vector2 WorldToScreen(const b2Vec2 &worldPos) {
-    return {worldPos.x * PPM, worldPos.y * PPM};
-  }
+  static Vector2 WorldToScreen(const b2Vec2 &worldPos);
 
-  static b2Vec2 ScreenToWorld(const Vector2 &screenPos) {
-    return {screenPos.x / PPM, screenPos.y / PPM};
-  }
+  static b2Vec2 ScreenToWorld(const Vector2 &screenPos);
 
-  static float WorldToScreen(float worldValue) { return worldValue * PPM; }
+  static float WorldToScreen(float worldValue);
 
-  static float ScreenToWorld(float screenValue) { return screenValue / PPM; }
+  static float ScreenToWorld(float screenValue);
 };

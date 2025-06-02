@@ -16,12 +16,14 @@ inline constexpr double PIKI_ENERGY_VALUE = 20.0;
 inline constexpr double PIKI_MAX_HP = 10.0;
 inline constexpr double PIKI_MAX_ENERGY = 40.0;
 inline constexpr double PIKI_INITIAL_ENERGY = 20.0;
-inline constexpr b2Vec2 PIKI_MAX_FORCE{200.0, 0.0};
-inline constexpr double PIKI_MAX_TORQUE = 200.0;
+inline constexpr b2Vec2 PIKI_MAX_FORCE{100.0, 0.0};
+inline constexpr double PIKI_MAX_SPEED = 100.0;
+inline constexpr double PIKI_MAX_TORQUE = 250.0;
+inline constexpr double PIKI_MAX_TURN_SPEED = 10.0;
 inline constexpr double PIKI_VISION_RANGE = 1000.0;
 inline constexpr double PIKI_VISION_ANGLE = 180.0; // in degrees
 inline constexpr double PIKI_SIZE = 10.0;
-inline constexpr double PIKI_CLOCK_SPEED = 2.0; // in Hz
+inline constexpr double PIKI_CLOCK_SPEED = 5.0; // in Hz
 
 // Aiko constants
 inline constexpr double AIKO_MAX_HP = 10.0;

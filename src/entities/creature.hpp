@@ -50,9 +50,11 @@ public:
   bool isBodyMoving{false};
 
   // Physics Properties
-  b2Vec2 maxForce{100000.0f * 100.0f,
-                  0.0f};             // Maximum force the creature can apply
-  float maxTorque{1000.0f * 100.0f}; // Maximum turning force
+  // Maximum force the creature can apply
+  b2Vec2 maxForce{100.0f, 0.0f};
+  float maxSpeed{10.0f};     // Maximum speed
+  float maxTorque{100.0f};   // Maximum turning force
+  float maxTurnSpeed{10.0f}; // Maximum turning speed
 
   // Health & Energy System
   float maxHp{10.0f};         // Maximum health points

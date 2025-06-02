@@ -41,9 +41,9 @@ int main() {
   game.addObject(std::make_unique<Wall>(wall4));
 
   GeneticAlgorithm ga(14, 2);
-  for (int i = 0; i < 10; i++) {
-    for (int j = 0; j < 10; j++) {
-      const b2Vec2 position = {i * 40.0f, j * 40.0f};
+  for (int i = 0; i < 20; i++) {
+    for (int j = 0; j < 20; j++) {
+      const b2Vec2 position = {i * 20.0f, j * 20.0f};
       auto creature = std::make_unique<Pikis>(
           Game::physicsWorldId, CreatureFamily::PIKI, position,
           b2MakeRot((rand() / (float)RAND_MAX) * 4.0f * M_PI -

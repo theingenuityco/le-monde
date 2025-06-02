@@ -52,6 +52,7 @@ void Game::draw() {
 
 void Game::start() {
   InitWindow(800, 600, "Game");
+  SetWindowState(FLAG_WINDOW_MAXIMIZED);
   while (!WindowShouldClose()) {
     update();
     draw();

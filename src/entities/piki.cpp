@@ -14,6 +14,8 @@ Pikis::Pikis(b2WorldId worldId, CreatureFamily family, b2Vec2 position,
   size = Constants::PIKI_SIZE;
   maxTorque = Constants::PIKI_MAX_TORQUE;
   maxForce = Constants::PIKI_MAX_FORCE;
+  maxSpeed = Constants::PIKI_MAX_SPEED;
+  maxTurnSpeed = Constants::PIKI_MAX_TURN_SPEED;
   visionAngle = Constants::PIKI_VISION_ANGLE;
   visionRange = Constants::PIKI_VISION_RANGE;
   //   energyValue = Constants::PIKI_ENERGY_VALUE;
@@ -29,8 +31,8 @@ void Pikis::readyBody() {
   bodyDef.type = b2_dynamicBody;
   bodyDef.position = spawnPosition;
   bodyDef.rotation = spawnRotation;
-  bodyDef.linearDamping = 0.0f;
-  bodyDef.angularDamping = 0.0f;
+  bodyDef.linearDamping = 0.3f;
+  bodyDef.angularDamping = 0.3f;
   bodyId = b2CreateBody(Game::physicsWorldId, &bodyDef);
 
   b2Circle circleHead;
@@ -57,7 +59,7 @@ void Pikis::readyBody() {
   circleTail.center = tailPosition;
 
   b2ShapeDef shapeDef = b2DefaultShapeDef();
-  shapeDef.density = 1.0f;
+  shapeDef.density = 0.1f;
   shapeDef.material.friction = 0.3f;
   shapeDef.material.restitution = 0.2f;
 
@@ -90,21 +92,21 @@ void Pikis::drawEyes() {
   // Use last shape as head
   const b2Circle headCircle = b2Shape_GetCircle(shapes[2]);
 
-  float eyeRadius = Coordinate::WorldToScreen(0.15f * size);
+  float eyeRadius = Coordinate::WorldToScreen(0.12f * size);
   float eyeDistance = headCircle.radius * 0.9f; // Distance from center to eye
   float eyeAngleOffset =
       M_PI / 3.0f; // Radians, adjust for how far apart the eyes are
 
-  // The head's center is already in world space and oriented
-  // So we just need to offset the eyes relative to the head's orientation
-  b2Rot headRot = b2Body_GetRotation(bodyId);
-  float headAngle = b2Rot_GetAngle(headRot);
+  // // The head's center is already in world space and oriented
+  // // So we just need to offset the eyes relative to the head's orientation
+  // b2Rot headRot = b2Body_GetRotation(bodyId);
+  // float headAngle = b2Rot_GetAngle(headRot);
 
   // Calculate eye positions relative to the head's orientation
-  b2Vec2 leftEyeOffset = b2RotateVector(b2MakeRot(headAngle + eyeAngleOffset),
-                                        (b2Vec2){eyeDistance, 0});
-  b2Vec2 rightEyeOffset = b2RotateVector(b2MakeRot(headAngle - eyeAngleOffset),
-                                         (b2Vec2){eyeDistance, 0});
+  b2Vec2 leftEyeOffset =
+      b2RotateVector(b2MakeRot(eyeAngleOffset), (b2Vec2){eyeDistance, 0});
+  b2Vec2 rightEyeOffset =
+      b2RotateVector(b2MakeRot(-eyeAngleOffset), (b2Vec2){eyeDistance, 0});
 
   b2Vec2 eyePositions[2];
   eyePositions[0] = b2Add(headCircle.center, leftEyeOffset);
