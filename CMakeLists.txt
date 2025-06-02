@@ -9,7 +9,9 @@ set(SOURCES
     src/entities/wall.cpp
     src/entities/background.cpp
     src/entities/creatures/creature.cpp
-    src/entities/creatures/piki.cpp)
+    src/entities/creatures/piki.cpp
+    src/gui.cpp
+    src/gui/toolbar.cpp)
 
 set(PROJECT_NAME le_monde)
 project(${PROJECT_NAME})

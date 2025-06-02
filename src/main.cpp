@@ -1,6 +1,7 @@
 #include "camera.hpp"
 #include "constants.hpp"
 #include "game.hpp"
+#include "gui.hpp"
 #include "world.hpp"
 
 int main() {
@@ -10,6 +11,9 @@ int main() {
   world.createBounds();
   world.createBackground();
   world.createCreatures();
+
+  Gui gui(&game);
+  gui.createToolbar();
 
   // Set initial camera position to world center
   game.gameCamera->setTarget(

@@ -18,7 +18,8 @@ public:
   GameCamera *gameCamera;
 
   size_t numEntities;
-  std::map<int, std::unique_ptr<Entity>> entities;
+  std::map<int, std::unique_ptr<Entity>> entities2d;
+  std::map<int, std::unique_ptr<Entity>> entitiesGui;
 
   Game();
   ~Game();
@@ -26,7 +27,7 @@ public:
   static void createPhysicsWorld();
 
   void addEntity(std::unique_ptr<Entity> entity);
-  void removeEntity(int entityId);
+  void removeEntity(EntityType entityType, int entityId);
 
   void update();
   void draw();

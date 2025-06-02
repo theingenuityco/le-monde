@@ -2,7 +2,8 @@
 #include "coordinate.hpp"
 #include "game.hpp"
 
-Wall::Wall(b2Vec2 position, b2Vec2 size) : position(position), size(size) {}
+Wall::Wall(b2Vec2 position, b2Vec2 size)
+    : Entity(EntityType::Entity2D), position(position), size(size) {}
 
 void Wall::ready() {
   b2BodyDef bodyDef = b2DefaultBodyDef();

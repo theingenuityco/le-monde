@@ -9,6 +9,7 @@ project(${PROJECT_NAME})
 
 set(SOURCES
     src/game.cpp
+    src/entity.cpp
     src/camera.cpp
     src/coordinate.cpp
 )

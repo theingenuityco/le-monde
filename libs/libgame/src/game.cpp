@@ -11,7 +11,7 @@ void Game::createPhysicsWorld() {
   physicsWorldId = b2CreateWorld(&worldDef);
 }
 
-Game::Game() : numEntities(0), entities() {
+Game::Game() : numEntities(0), entities2d(), entitiesGui() {
   SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_WINDOW_RESIZABLE);
   SetTargetFPS(120);
   gameCamera = new GameCamera();
@@ -20,14 +20,30 @@ Game::Game() : numEntities(0), entities() {
 Game::~Game() { delete gameCamera; }
 
 void Game::addEntity(std::unique_ptr<Entity> entity) {
-  entity->entityId = numEntities++;
-  entities.emplace(entity->entityId, std::move(entity));
+  if (entity->entityType == EntityType::Entity2D) {
+    entities2d.emplace(entity->entityId, std::move(entity));
+  } else if (entity->entityType == EntityType::EntityGui) {
+    entitiesGui.emplace(entity->entityId, std::move(entity));
+  }
 }
 
-void Game::removeEntity(int entityId) { entities.erase(entityId); }
+void Game::removeEntity(EntityType entityType, int entityId) {
+  if (entityType == EntityType::Entity2D) {
+    entities2d.erase(entityId);
+  } else if (entityType == EntityType::EntityGui) {
+    entitiesGui.erase(entityId);
+  }
+}
 
 void Game::update() {
-  for (auto &[id, object] : entities) {
+  for (auto &[id, object] : entities2d) {
+    if (!object->isReady) {
+      object->ready();
+      object->isReady = true;
+    }
+    object->update();
+  }
+  for (auto &[id, object] : entitiesGui) {
     if (!object->isReady) {
       object->ready();
       object->isReady = true;
@@ -42,10 +58,13 @@ void Game::draw() {
   BeginDrawing();
   ClearBackground(BLACK);
   BeginMode2D(gameCamera->camera);
-  for (auto &[id, entity] : entities) {
+  for (auto &[id, entity] : entities2d) {
     entity->draw();
   }
   EndMode2D();
+  for (auto &[id, entity] : entitiesGui) {
+    entity->draw();
+  }
   DrawFPS(10, 10);
   EndDrawing();
 }

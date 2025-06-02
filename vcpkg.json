@@ -6,6 +6,10 @@
       "version>=": "5.5"
     },
     {
+      "name": "raygui",
+      "version>=": "4.0"
+    },
+    {
       "name": "gtest",
       "version>=": "1.17.0"
     },

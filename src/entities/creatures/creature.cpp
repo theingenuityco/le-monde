@@ -6,7 +6,7 @@
 
 Creature::Creature(b2WorldId worldId, CreatureFamily family,
                    b2Vec2 spawnPosition, b2Rot spawnRotation)
-    : family(family) {
+    : Entity(EntityType::Entity2D), family(family) {
   this->spawnPosition = spawnPosition;
   this->spawnRotation = spawnRotation;
   hp = maxHp;
