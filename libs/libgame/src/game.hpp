@@ -1,7 +1,7 @@
 #pragma once
 
 #include "coordinate.hpp"
-#include "object.hpp"
+#include "entity.hpp"
 #include "raylib.h"
 #include <map>
 #include <memory>
@@ -17,16 +17,16 @@ public:
 
   GameCamera *gameCamera;
 
-  size_t numObjects;
-  std::map<int, std::unique_ptr<Object>> objects;
+  size_t numEntities;
+  std::map<int, std::unique_ptr<Entity>> entities;
 
   Game();
   ~Game();
 
   static void createPhysicsWorld();
 
-  void addObject(std::unique_ptr<Object> object);
-  void removeObject(int objectId);
+  void addEntity(std::unique_ptr<Entity> entity);
+  void removeEntity(int entityId);
 
   void update();
   void draw();

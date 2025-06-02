@@ -1,10 +1,10 @@
 #pragma once
 
 #include "box2d/box2d.h"
-#include "object.hpp"
+#include "entity.hpp"
 #include "raylib.h"
 
-class Wall : public Object {
+class Wall : public Entity {
 public:
   b2Vec2 position;
   b2Vec2 size;

@@ -1,11 +1,11 @@
 #pragma once
 
-class Object {
+class Entity {
 public:
-  int objectId;
+  int entityId;
   bool isReady = false;
   virtual void ready() = 0;
   virtual void update() = 0;
   virtual void draw() = 0;
-  virtual ~Object() = default;
+  virtual ~Entity() = default;
 };

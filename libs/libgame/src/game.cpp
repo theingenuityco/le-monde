@@ -11,7 +11,7 @@ void Game::createPhysicsWorld() {
   physicsWorldId = b2CreateWorld(&worldDef);
 }
 
-Game::Game() : numObjects(0), objects() {
+Game::Game() : numEntities(0), entities() {
   SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_WINDOW_RESIZABLE);
   SetTargetFPS(120);
   gameCamera = new GameCamera();
@@ -19,15 +19,15 @@ Game::Game() : numObjects(0), objects() {
 
 Game::~Game() { delete gameCamera; }
 
-void Game::addObject(std::unique_ptr<Object> object) {
-  object->objectId = numObjects++;
-  objects.emplace(object->objectId, std::move(object));
+void Game::addEntity(std::unique_ptr<Entity> entity) {
+  entity->entityId = numEntities++;
+  entities.emplace(entity->entityId, std::move(entity));
 }
 
-void Game::removeObject(int objectId) { objects.erase(objectId); }
+void Game::removeEntity(int entityId) { entities.erase(entityId); }
 
 void Game::update() {
-  for (auto &[id, object] : objects) {
+  for (auto &[id, object] : entities) {
     if (!object->isReady) {
       object->ready();
       object->isReady = true;
@@ -42,8 +42,8 @@ void Game::draw() {
   BeginDrawing();
   ClearBackground(BLACK);
   BeginMode2D(gameCamera->camera);
-  for (auto &[id, object] : objects) {
-    object->draw();
+  for (auto &[id, entity] : entities) {
+    entity->draw();
   }
   EndMode2D();
   DrawFPS(10, 10);

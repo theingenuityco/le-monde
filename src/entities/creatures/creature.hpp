@@ -1,9 +1,9 @@
 #pragma once
 
 #include "box2d/box2d.h"
+#include "entity.hpp"
 #include "genome.hpp"
 #include "neural_net.hpp"
-#include "object.hpp"
 #include "raylib.h"
 
 enum CreatureFamily {
@@ -28,7 +28,7 @@ enum CreatureFamily {
   // ANTI_BASE,
 };
 
-class Creature : public Object {
+class Creature : public Entity {
 public:
   CreatureFamily family;
 

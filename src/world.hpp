@@ -1,13 +1,13 @@
-#pragma once
+#include "game.hpp"
 
-#include "box2d/box2d.h"
-#include "object.hpp"
-#include "raylib.h"
-
-class World : public Object {
+class World {
 public:
-  World();
-  void ready();
-  void update();
-  void draw();
+  b2Vec2 position;
+  b2Vec2 size;
+  Game *game;
+  World(Game *game, b2Vec2 position, b2Vec2 size);
+
+  void createBounds();
+  void createBackground();
+  void createCreatures();
 };
