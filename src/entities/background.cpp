@@ -2,7 +2,7 @@
 #include "constants.hpp"
 #include "coordinate.hpp"
 
-Background::Background() : Entity() {}
+Background::Background() : Entity(EntityType::Entity2D) {}
 
 void Background::ready() {}
 

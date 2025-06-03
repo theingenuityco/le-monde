@@ -1,5 +1,6 @@
 #include "camera.hpp"
 #include "coordinate.hpp"
+#include "imgui.h"
 
 float GameCamera::MIN_ZOOM = 0.1f / Coordinate::PPM; // 10x zoomed out from base
 float GameCamera::MAX_ZOOM = 10.0f / Coordinate::PPM; // 10x zoomed in from base
@@ -31,7 +32,11 @@ void GameCamera::update() {
     firstFrame = false;
   }
 
-  if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+  // Check if ImGui wants to capture mouse input
+  ImGuiIO &io = ImGui::GetIO();
+
+  // Only process mouse drag if ImGui is not capturing the mouse
+  if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) && !io.WantCaptureMouse) {
     Vector2 mouseDelta = GetMouseDelta();
     // Convert screen delta to world delta by dividing by current zoom
     Vector2 worldDelta = Vector2Scale(mouseDelta, 1.0f / camera.zoom);
@@ -40,8 +45,9 @@ void GameCamera::update() {
 
   camera.target = Vector2Lerp(camera.target, targetPosition, smoothingFactor);
 
+  // Only process mouse wheel if ImGui is not capturing the mouse
   float wheel = GetMouseWheelMove();
-  if (wheel != 0) {
+  if (wheel != 0 && !io.WantCaptureMouse) {
     Vector2 mouseScreenPos = GetMousePosition();
     Vector2 mouseWorldPos = GetScreenToWorld2D(mouseScreenPos, camera);
 

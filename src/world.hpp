@@ -9,5 +9,6 @@ public:
 
   void createBounds();
   void createBackground();
-  void createCreatures();
+  // void createCreatures();
+  void createInitialSpawner();
 };
