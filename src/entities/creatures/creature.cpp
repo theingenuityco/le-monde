@@ -4,15 +4,18 @@
 #include "game.hpp"
 #include "raymath.h"
 
-Creature::Creature(b2WorldId worldId, Constants::Family family,
-                   b2Vec2 spawnPosition, b2Rot spawnRotation)
-    : Entity(EntityType::Entity2D), family(family) {
-  this->spawnPosition = spawnPosition;
-  this->spawnRotation = spawnRotation;
+Creature::Creature() : Entity(EntityType::Entity2D) {
+  family = Constants::Family::None;
   hp = maxHp;
   energy = initialEnergy;
   isBorn = true;
   bornOn = time(nullptr);
+}
+
+Creature::~Creature() {
+  if (b2Body_IsValid(bodyId)) {
+    b2DestroyBody(bodyId);
+  }
 }
 
 void Creature::ready() {

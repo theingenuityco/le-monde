@@ -5,13 +5,13 @@
 #include "raylib.h"
 
 Texture2D Piki::drawTexture() {
-  float size = Constants::PIKI_SIZE;
+  double size = Constants::PIKI_SIZE;
   auto &textureManager = TextureManager::getInstance();
   // Calculate the total length of the Piki (head + body + tail)
-  float headRadius = size * 0.25f;
-  float bodyRadius = size * 0.15f;
-  float tailRadius = size * 0.1f;
-  float totalLength = (2 * headRadius) + (2 * bodyRadius) + (2 * tailRadius);
+  double headRadius = size * 0.25f;
+  double bodyRadius = size * 0.15f;
+  double tailRadius = size * 0.1f;
+  double totalLength = (2 * headRadius) + (2 * bodyRadius) + (2 * tailRadius);
 
   // Create image size based on Piki's total length in screen coordinates
   int textureWidth = (int)(totalLength * Coordinate::PPM);
@@ -19,9 +19,9 @@ Texture2D Piki::drawTexture() {
   Image pikiImage = GenImageColor(textureWidth, textureHeight, BLANK);
 
   // Calculate positions relative to the new texture size
-  float centerX =
+  double centerX =
       textureWidth - headRadius * Coordinate::PPM; // Head at the right side
-  float centerY = textureHeight / 2.0f;
+  double centerY = textureHeight / 2.0f;
 
   // Draw the body parts from right to left
   ImageDrawCircle(&pikiImage, centerX, centerY, headRadius * Coordinate::PPM,
@@ -35,16 +35,17 @@ Texture2D Piki::drawTexture() {
                   centerY, tailRadius * Coordinate::PPM, BLUE); // Tail
 
   // Draw eyes
-  float eyeRadius = headRadius * 0.4f * Coordinate::PPM;
-  float eyeDistance = headRadius * 0.9f * Coordinate::PPM;
-  float eyeAngleOffset = M_PI / 3.0f;
+  double eyeRadius = headRadius * 0.4f * Coordinate::PPM;
+  double eyeDistance = headRadius * 0.9f * Coordinate::PPM;
+  double eyeAngleOffset = M_PI / 3.0f;
 
   // Calculate eye positions
-  Vector2 center = {centerX, centerY};
-  Vector2 leftEyePos = {center.x + cosf(eyeAngleOffset) * eyeDistance,
-                        center.y + sinf(eyeAngleOffset) * eyeDistance};
-  Vector2 rightEyePos = {center.x + cosf(-eyeAngleOffset) * eyeDistance,
-                         center.y + sinf(-eyeAngleOffset) * eyeDistance};
+  Vector2 center = {(float)centerX, (float)centerY};
+  Vector2 leftEyePos = {(float)(center.x + cosf(eyeAngleOffset) * eyeDistance),
+                        (float)(center.y + sinf(eyeAngleOffset) * eyeDistance)};
+  Vector2 rightEyePos = {
+      (float)(center.x + cosf(-eyeAngleOffset) * eyeDistance),
+      (float)(center.y + sinf(-eyeAngleOffset) * eyeDistance)};
 
   // Draw eyes and pupils
   ImageDrawCircle(&pikiImage, leftEyePos.x, leftEyePos.y, eyeRadius, WHITE);
@@ -59,8 +60,7 @@ Texture2D Piki::drawTexture() {
   return texture;
 }
 
-Piki::Piki(b2WorldId worldId, b2Vec2 position, b2Rot rotation)
-    : Creature(worldId, Constants::Family::Piki, position, rotation) {
+Piki::Piki() : Creature() {
   family = Constants::Family::Piki;
   maxHp = Constants::PIKI_MAX_HP;
   initialEnergy = Constants::PIKI_INITIAL_ENERGY;
@@ -131,17 +131,18 @@ void Piki::draw() {
   // Get the body position and rotation
   b2Vec2 worldPosition = b2Body_GetPosition(bodyId);
   b2Rot rotation = b2Body_GetRotation(bodyId);
-  float angle = b2Rot_GetAngle(rotation);
+  double angle = b2Rot_GetAngle(rotation);
   Vector2 position = Coordinate::WorldToScreen(worldPosition);
 
   // Calculate the size based on the creature's size
-  float size = this->size * Coordinate::PPM;
+  double size = this->size * Coordinate::PPM;
 
   // Draw the entire Piki texture
   DrawTexturePro(pikiTexture,
                  {0, 0, (float)pikiTexture.width, (float)pikiTexture.height},
-                 {position.x - size / 2, position.y - size / 2, size, size},
-                 {size / 2, size / 2},
+                 {(float)(position.x - size / 2),
+                  (float)(position.y - size / 2), (float)size, (float)size},
+                 {(float)(size / 2), (float)(size / 2)},
                  angle * RAD2DEG, // Convert radians to degrees
                  WHITE);
 }

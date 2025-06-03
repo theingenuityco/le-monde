@@ -6,6 +6,8 @@
 
 class Spawner : public Entity {
 public:
+  b2Vec2 position;
+  b2Rot rotation;
   static constexpr TextureKey TEXTURE_KEY = TextureKey::Spawner;
   static Texture2D drawTexture();
   Constants::Family family = Constants::Family::None;
@@ -16,11 +18,15 @@ public:
   double maxSpawnWaitTime = 1.0;
   double spawnWaitTime = 0.0;
 
-  Spawner(Constants::Family family);
+  Spawner();
+  ~Spawner();
+
   void ready() override;
   void readyBody();
   //   void onCreatureDeath(Creature *creature);
   void spawn();
+
+  void findOrCreateGa();
 
   void update() override;
   void updateSpawnWaitTime();

@@ -12,7 +12,7 @@ int main() {
   World world(&game, Constants::WORLD_POSITION, Constants::WORLD_SIZE);
   world.createBounds();
   world.createBackground();
-  world.createCreatures();
+  world.createInitialSpawner();
 
   Gui gui(&game);
   gui.createToolbar();

@@ -12,8 +12,9 @@ Texture2D Spawner::drawTexture() {
   return spawnerTexture;
 }
 
-Spawner::Spawner(Constants::Family family)
-    : Entity(EntityType::Entity2D), family(family) {}
+Spawner::Spawner() : Entity(EntityType::Entity2D) {}
+
+Spawner::~Spawner() {}
 
 void Spawner::ready() { readyBody(); }
 
@@ -22,8 +23,20 @@ void Spawner::ready() { readyBody(); }
 void Spawner::readyBody() {
   auto &game = Game::getInstance();
   b2BodyDef bodyDef = b2DefaultBodyDef();
-  bodyDef.type = b2BodyType::b2_staticBody;
+  bodyDef.type = b2_staticBody;
+  bodyDef.position = position;
+  bodyDef.rotation = rotation;
   bodyId = b2CreateBody(game.physicsWorldId, &bodyDef);
+
+  b2Circle circle;
+  circle.radius = size / 2;
+  circle.center = (b2Vec2){0, 0};
+  b2ShapeDef shapeDef = b2DefaultShapeDef();
+  shapeDef.density = 1.0f;
+  shapeDef.material.friction = 0.0f;
+  shapeDef.material.restitution = 0.0f;
+
+  b2CreateCircleShape(bodyId, &shapeDef, &circle);
 }
 
 void Spawner::draw() {
@@ -34,7 +47,16 @@ void Spawner::draw() {
   float angle = b2Rot_GetAngle(rotation);
   Vector2 position = Coordinate::WorldToScreen(worldPosition);
 
-  DrawTextureEx(spawnerTexture, position, angle, 1.0f, WHITE);
+  // Offset position to center the texture instead of drawing from top-left
+  // corner
+  Vector2 centeredPosition = {position.x - spawnerTexture.width / 2.0f,
+                              position.y - spawnerTexture.height / 2.0f};
+
+  DrawTextureEx(spawnerTexture, centeredPosition, angle, 1.0f, WHITE);
+
+  // Draw circular boundary for spawn area
+  float boundaryRadius = Coordinate::WorldToScreen(areaSize / 2);
+  DrawCircleLines(position.x, position.y, boundaryRadius, GRAY);
 }
 
 void Spawner::update() { updateSpawnWaitTime(); }
@@ -47,8 +69,38 @@ void Spawner::updateSpawnWaitTime() {
   }
 }
 
+// void Spawner::findOrCreateGa() {
+//   if (!GAManager::getInstance().hasFamily(family)) {
+//     GAManager::getInstance().addFamily(family, 1, 1);
+//   }
+// }
+
 void Spawner::spawn() {
   auto &game = Game::getInstance();
-  game.addEntity(std::make_unique<Piki>(game.physicsWorldId, (b2Vec2){0, 0},
-                                        b2MakeRot(0.0f)));
+  auto piki = std::make_unique<Piki>();
+
+  // random position and rotation inside areaSize / 2 radius using cpp random
+  std::random_device rd;
+  std::mt19937 gen(rd());
+  std::uniform_real_distribution<> dis(-M_PI, M_PI);
+  // Add buffer zone: spawn from spawner radius + piki radius + small buffer to
+  // area radius
+  float minSpawnRadius =
+      (size / 2) + (Constants::PIKI_SIZE / 2) + 5.0f; // 5 unit buffer
+  std::uniform_real_distribution<> dis2(minSpawnRadius, areaSize / 2);
+  float randomAngle = dis(gen);
+  float randomRadius = dis2(gen);
+  piki->spawnPosition =
+      position + b2Vec2{cos(randomAngle), sin(randomAngle)} * randomRadius;
+  piki->spawnRotation = b2MakeRot(randomAngle);
+
+  if (!GAManager::getInstance().hasFamily(family)) {
+    GAManager::getInstance().addFamily(family, 14, 2);
+  }
+
+  auto ga = GAManager::getInstance().getGA(family);
+
+  piki->addGenome(ga->acquireGenome());
+
+  game.addEntity(std::move(piki));
 }

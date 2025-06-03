@@ -63,8 +63,8 @@ public:
   bool isBorn{false};  // Birth state
   float fitness{0.0f}; // Evolutionary fitness score
 
-  Creature(b2WorldId worldId, Constants::Family family, b2Vec2 position,
-           b2Rot rotation);
+  Creature();
+  ~Creature();
 
   void ready() override;
   void readyBody(b2Vec2 position, b2Rot rotation);

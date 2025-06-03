@@ -90,7 +90,7 @@ void Game::draw() {
     entity->draw();
   }
   // Show ImGui demo window
-  ImGui::ShowDemoWindow();
+  // ImGui::ShowDemoWindow();
 
   // End rlImGui frame before 2D drawing
   rlImGuiEnd();
