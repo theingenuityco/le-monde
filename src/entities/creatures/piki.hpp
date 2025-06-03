@@ -20,7 +20,7 @@
 
 class Piki : public Creature {
 public:
-  static constexpr const char *TEXTURE_KEY = "piki";
+  static constexpr TextureKey TEXTURE_KEY = TextureKey::Piki;
   static Texture2D drawTexture();
   Piki(b2WorldId worldId, b2Vec2 position, b2Rot rotation);
   void ready() override;

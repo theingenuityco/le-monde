@@ -2,9 +2,11 @@
 #include "entity.hpp"
 #include "ga_manager.hpp"
 #include "raylib.h"
+#include "texture_manager.hpp"
 
 class Spawner : public Entity {
 public:
+  static constexpr TextureKey TEXTURE_KEY = TextureKey::Spawner;
   static Texture2D drawTexture();
   Constants::Family family = Constants::Family::None;
   b2BodyId bodyId;
@@ -14,7 +16,7 @@ public:
   double maxSpawnWaitTime = 1.0;
   double spawnWaitTime = 0.0;
 
-  Spawner();
+  Spawner(Constants::Family family);
   void ready() override;
   void readyBody();
   //   void onCreatureDeath(Creature *creature);

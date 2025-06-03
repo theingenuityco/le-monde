@@ -1,24 +1,19 @@
 #include "spawner.hpp"
 #include "entities/creatures/piki.hpp"
 #include "game.hpp"
-#include "texture_manager.hpp"
 
 Texture2D Spawner::drawTexture() {
-  float size = Constants::SPAWNER_SIZE;
+  float size = Constants::SPAWNER_SIZE * Coordinate::PPM;
   Image image = GenImageColor(size, size, BLANK);
   ImageDrawCircle(&image, size / 2, size / 2, size / 2, DARKGRAY);
-
-  Texture2D texture = Piki::drawTexture();
-  ImageDraw(&image, LoadImageFromTexture(texture),
-            (Rectangle){0, 0, (float)texture.width, (float)texture.height},
-            (Rectangle){0, 0, (float)size, (float)size}, BLANK);
 
   Texture2D spawnerTexture = LoadTextureFromImage(image);
   UnloadImage(image);
   return spawnerTexture;
 }
 
-Spawner::Spawner() : Entity(EntityType::Entity2D) {}
+Spawner::Spawner(Constants::Family family)
+    : Entity(EntityType::Entity2D), family(family) {}
 
 void Spawner::ready() { readyBody(); }
 

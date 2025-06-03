@@ -21,10 +21,11 @@ void Toolbar::update() {}
 void Toolbar::draw() {
 
   auto &textureManager = TextureManager::getInstance();
-  pikisTexture = textureManager.getTexture(TextureKey::Piki);
-  printf("pikisTexture.id: %d\n", pikisTexture.id);
+  pikisTexture = textureManager.getTexture(TextureKey::Spawner);
   const float slotSize = 40.0f;
-  const float padding = 5.0f;
+  const float padding = 8.0f;
+  const float contentScale =
+      0.8f; // Scale factor to make content smaller than slot
   const int numSlots = numInventorySlots;
   const float totalWidth = numSlots * slotSize + (numSlots - 1) * padding;
   const float screenWidth = (float)GetScreenWidth();
@@ -43,15 +44,16 @@ void Toolbar::draw() {
                           slotSize};
 
     if (i == 0) {
-      // Draw button border and handle interaction
+      // Draw button border and handle interaction (full slot size)
       if (GuiButton(slotRect, "")) {
         pikisButtonPressed = !pikisButtonPressed;
       }
       // Draw Pikis texture centered and scaled in the slot
       if (pikisTexture.id != 0) {
         // Calculate scale to fit within slot while maintaining aspect ratio
-        float scale = fminf(slotSize / pikisTexture.width,
-                            slotSize / pikisTexture.height);
+        // Apply content scale to make it smaller than the slot
+        float scale = fminf(slotSize * contentScale / pikisTexture.width,
+                            slotSize * contentScale / pikisTexture.height);
         float scaledWidth = pikisTexture.width * scale;
         float scaledHeight = pikisTexture.height * scale;
 
@@ -66,12 +68,19 @@ void Toolbar::draw() {
             {texX, texY, scaledWidth, scaledHeight}, {0, 0}, 0, WHITE);
       }
     } else {
-      // Numbered slots
-      char slotText[3];
-      snprintf(slotText, sizeof(slotText), "%d", i);
-      if (GuiButton(slotRect, slotText)) {
+      // Draw button at full slot size
+      if (GuiButton(slotRect, "")) {
         // Handle slot selection
       }
+      // Draw the number centered and scaled inside the slot
+      char slotText[3];
+      snprintf(slotText, sizeof(slotText), "%d", i);
+      int fontSize =
+          (int)(slotRect.height * contentScale * 0.5f); // scale font size
+      Vector2 textSize = MeasureTextEx(GetFontDefault(), slotText, fontSize, 1);
+      float textX = slotRect.x + (slotRect.width - textSize.x) / 2;
+      float textY = slotRect.y + (slotRect.height - textSize.y) / 2;
+      DrawText(slotText, (int)textX, (int)textY, fontSize, GRAY);
     }
   }
 }
