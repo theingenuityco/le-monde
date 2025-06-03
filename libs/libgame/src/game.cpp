@@ -54,6 +54,17 @@ void Game::removeEntity(EntityType entityType, int entityId) {
   }
 }
 
+void Game::removeEntityDeferred(EntityType entityType, int entityId) {
+  entitiesToRemove.emplace_back(entityType, entityId);
+}
+
+void Game::processDeferredRemovals() {
+  for (const auto &[entityType, entityId] : entitiesToRemove) {
+    removeEntity(entityType, entityId);
+  }
+  entitiesToRemove.clear();
+}
+
 void Game::update() {
   for (auto &[id, object] : entities2d) {
     if (!object->isReady) {
@@ -69,6 +80,10 @@ void Game::update() {
     }
     object->update();
   }
+
+  // Process any deferred entity removals after all updates are complete
+  processDeferredRemovals();
+
   b2World_Step(physicsWorldId, 1.0f / 60.0f, 4);
   gameCamera->update();
 }

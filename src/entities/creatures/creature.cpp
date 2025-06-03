@@ -289,7 +289,11 @@ void Creature::die() {
   if (genome) {
     genome->fitness = fitness;
   }
-  // TODO: Emit death signal
+
+  // Call the death callback if one is set
+  if (onDeath) {
+    onDeath(this);
+  }
 }
 
 void Creature::deductHp(float damage) {

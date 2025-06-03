@@ -1,4 +1,5 @@
 #include "spawner.hpp"
+#include "entities/creatures/creature.hpp"
 #include "entities/creatures/piki.hpp"
 #include "game.hpp"
 
@@ -102,5 +103,19 @@ void Spawner::spawn() {
 
   piki->addGenome(ga->acquireGenome());
 
+  // Set the death callback
+  piki->onDeath = &Spawner::onCreatureDeath;
+
   game.addEntity(std::move(piki));
+}
+
+void Spawner::onCreatureDeath(Creature *creature) {
+  // Release the genome back to the genetic algorithm
+  if (creature->genome) {
+    GAManager::getInstance().releaseGenome(creature->family, creature->genome);
+  }
+
+  // Remove the creature from the game using deferred removal
+  auto &game = Game::getInstance();
+  game.removeEntityDeferred(creature->entityType, creature->entityId);
 }

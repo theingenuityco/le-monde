@@ -5,6 +5,8 @@
 #include "raylib.h"
 #include <map>
 #include <memory>
+#include <utility>
+#include <vector>
 
 // Forward declaration
 class GameCamera;
@@ -27,6 +29,8 @@ public:
   void destroyPhysicsWorld();
   void addEntity(std::unique_ptr<Entity> entity);
   void removeEntity(EntityType entityType, int entityId);
+  void removeEntityDeferred(EntityType entityType,
+                            int entityId); // Deferred removal
 
   void update();
   void draw();
@@ -39,4 +43,8 @@ private:
   // Prevent copying
   Game(const Game &) = delete;
   Game &operator=(const Game &) = delete;
+
+  // Deferred removal system
+  std::vector<std::pair<EntityType, int>> entitiesToRemove;
+  void processDeferredRemovals();
 };
