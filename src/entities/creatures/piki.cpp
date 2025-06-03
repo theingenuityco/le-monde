@@ -125,26 +125,28 @@ void Piki::readyBody() {
 }
 
 void Piki::draw() {
-  auto &textureManager = TextureManager::getInstance();
-  Texture2D &pikiTexture = textureManager.getTexture(TextureKey::Piki);
+  if (b2Body_IsValid(bodyId)) {
+    auto &textureManager = TextureManager::getInstance();
+    Texture2D &pikiTexture = textureManager.getTexture(TextureKey::Piki);
 
-  // Get the body position and rotation
-  b2Vec2 worldPosition = b2Body_GetPosition(bodyId);
-  b2Rot rotation = b2Body_GetRotation(bodyId);
-  double angle = b2Rot_GetAngle(rotation);
-  Vector2 position = Coordinate::WorldToScreen(worldPosition);
+    // Get the body position and rotation
+    b2Vec2 worldPosition = b2Body_GetPosition(bodyId);
+    b2Rot rotation = b2Body_GetRotation(bodyId);
+    double angle = b2Rot_GetAngle(rotation);
+    Vector2 position = Coordinate::WorldToScreen(worldPosition);
 
-  // Calculate the size based on the creature's size
-  double size = this->size * Coordinate::PPM;
+    // Calculate the size based on the creature's size
+    double size = this->size * Coordinate::PPM;
 
-  // Draw the entire Piki texture
-  DrawTexturePro(pikiTexture,
-                 {0, 0, (float)pikiTexture.width, (float)pikiTexture.height},
-                 {(float)(position.x - size / 2),
-                  (float)(position.y - size / 2), (float)size, (float)size},
-                 {(float)(size / 2), (float)(size / 2)},
-                 angle * RAD2DEG, // Convert radians to degrees
-                 WHITE);
+    // Draw the entire Piki texture
+    DrawTexturePro(pikiTexture,
+                   {0, 0, (float)pikiTexture.width, (float)pikiTexture.height},
+                   {(float)(position.x - size / 2),
+                    (float)(position.y - size / 2), (float)size, (float)size},
+                   {(float)(size / 2), (float)(size / 2)},
+                   angle * RAD2DEG, // Convert radians to degrees
+                   WHITE);
+  }
 }
 
 // We can remove drawBody() and drawEyes() since we're using a single texture

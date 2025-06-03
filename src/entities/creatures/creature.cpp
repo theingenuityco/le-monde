@@ -74,11 +74,22 @@ void Creature::readyRayCasts() {
 void Creature::update() {
   if (isBorn && !isDead) {
     float delta = GetFrameTime();
-    processHp(delta);
+
+    // 1. Age always increments (safe operation, no side effects)
     processAge(delta);
-    processLivingCost(delta);
+
+    // 2. Update cooldowns (safe operation, no side effects)
     processCooldowns(delta);
+
+    // 3. Think and act while alive (requires valid physics body)
     processNeuralNet(delta);
+
+    // 4. Pay metabolic and movement costs (can cause death via energy
+    // depletion)
+    processLivingCost(delta);
+
+    // 5. Check for death last (after all costs have been paid)
+    processHp(delta);
   }
 }
 
@@ -237,8 +248,10 @@ void Creature::actTurn(const double action) {
 }
 
 void Creature::draw() {
-  drawBody();
-  drawEyes();
+  if (b2Body_IsValid(bodyId)) {
+    drawBody();
+    drawEyes();
+  }
 }
 
 void Creature::drawBody() {
@@ -285,6 +298,12 @@ void Creature::addGenome(Genome *genome) {
 void Creature::die() {
   isDead = true;
   diedOn = time(nullptr);
+
+  // Immediately clean up the physics body to prevent use-after-free
+  if (b2Body_IsValid(bodyId)) {
+    b2DestroyBody(bodyId);
+    bodyId = b2_nullBodyId;
+  }
 
   if (genome) {
     genome->fitness = fitness;
