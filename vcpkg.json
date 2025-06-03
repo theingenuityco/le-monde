@@ -6,12 +6,21 @@
       "version>=": "5.5"
     },
     {
+      "name": "raygui",
+      "version>=": "4.0"
+    },
+    {
       "name": "gtest",
       "version>=": "1.17.0"
     },
     {
       "name": "box2d",
       "version>=": "3.1.0"
+    },
+    {
+      "name": "imgui",
+      "version>=": "1.91.9",
+      "features": ["glfw-binding", "opengl3-binding"]
     }
   ]
 }

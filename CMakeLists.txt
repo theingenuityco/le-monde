@@ -5,11 +5,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(SOURCES 
     src/main.cpp 
+    src/texture_manager.cpp
+    src/ga_manager.cpp
     src/world.cpp
     src/entities/wall.cpp
     src/entities/background.cpp
+    src/entities/spawner.cpp
     src/entities/creatures/creature.cpp
-    src/entities/creatures/piki.cpp)
+    src/entities/creatures/piki.cpp
+    src/gui.cpp
+    src/gui/toolbar.cpp)
 
 set(PROJECT_NAME le_monde)
 project(${PROJECT_NAME})

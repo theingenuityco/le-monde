@@ -7,8 +7,21 @@ set(PROJECT_NAME le_monde_game)
 
 project(${PROJECT_NAME})
 
+# Include FetchContent for downloading external repositories
+include(FetchContent)
+
+# Fetch rlImGui from raylib-extras
+FetchContent_Declare(
+    rlImGui
+    GIT_REPOSITORY https://github.com/raylib-extras/rlImGui.git
+    GIT_TAG main
+)
+
+FetchContent_MakeAvailable(rlImGui)
+
 set(SOURCES
     src/game.cpp
+    src/entity.cpp
     src/camera.cpp
     src/coordinate.cpp
 )
@@ -16,6 +29,7 @@ set(SOURCES
 find_package(raylib CONFIG REQUIRED)
 find_package(box2d CONFIG REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
+find_package(imgui CONFIG REQUIRED)
 
 add_library(${PROJECT_NAME} ${SOURCES})
 
@@ -24,11 +38,19 @@ target_include_directories(${PROJECT_NAME}
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
         $<INSTALL_INTERFACE:include>
+    PRIVATE
+        ${rlimgui_SOURCE_DIR}  # Include rlImGui headers
 )
 
 target_link_libraries(${PROJECT_NAME} PUBLIC raylib)
 target_link_libraries(${PROJECT_NAME} PUBLIC box2d::box2d)
 target_link_libraries(${PROJECT_NAME} PUBLIC glfw)
+target_link_libraries(${PROJECT_NAME} PUBLIC imgui::imgui)
+
+# Add rlImGui source files to our library
+target_sources(${PROJECT_NAME} PRIVATE 
+    ${rlimgui_SOURCE_DIR}/rlImGui.cpp
+)
 
 # Web Configurations
 if ("${PLATFORM}" STREQUAL "Web")
@@ -44,3 +66,4 @@ if (APPLE)
     find_library(OPENGL OpenGL REQUIRED)
     target_link_libraries(${PROJECT_NAME} PUBLIC ${IOKIT} ${COCOA} ${OPENGL})
 endif()
+

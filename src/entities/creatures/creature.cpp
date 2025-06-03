@@ -4,15 +4,18 @@
 #include "game.hpp"
 #include "raymath.h"
 
-Creature::Creature(b2WorldId worldId, CreatureFamily family,
-                   b2Vec2 spawnPosition, b2Rot spawnRotation)
-    : family(family) {
-  this->spawnPosition = spawnPosition;
-  this->spawnRotation = spawnRotation;
+Creature::Creature() : Entity(EntityType::Entity2D) {
+  family = Constants::Family::None;
   hp = maxHp;
   energy = initialEnergy;
   isBorn = true;
   bornOn = time(nullptr);
+}
+
+Creature::~Creature() {
+  if (b2Body_IsValid(bodyId)) {
+    b2DestroyBody(bodyId);
+  }
 }
 
 void Creature::ready() {
@@ -21,13 +24,14 @@ void Creature::ready() {
 }
 
 void Creature::readyBody(b2Vec2 position, b2Rot rotation) {
+  auto &game = Game::getInstance();
   b2BodyDef bodyDef = b2DefaultBodyDef();
   bodyDef.type = b2_dynamicBody;
   bodyDef.position = position;
   bodyDef.rotation = rotation;
   bodyDef.linearDamping = 0.0f;
   bodyDef.angularDamping = 0.0f;
-  bodyId = b2CreateBody(Game::physicsWorldId, &bodyDef);
+  bodyId = b2CreateBody(game.physicsWorldId, &bodyDef);
 
   b2Circle circle;
   circle.center = (b2Vec2){0, 0};
@@ -70,11 +74,22 @@ void Creature::readyRayCasts() {
 void Creature::update() {
   if (isBorn && !isDead) {
     float delta = GetFrameTime();
-    processHp(delta);
+
+    // 1. Age always increments (safe operation, no side effects)
     processAge(delta);
-    processLivingCost(delta);
+
+    // 2. Update cooldowns (safe operation, no side effects)
     processCooldowns(delta);
+
+    // 3. Think and act while alive (requires valid physics body)
     processNeuralNet(delta);
+
+    // 4. Pay metabolic and movement costs (can cause death via energy
+    // depletion)
+    processLivingCost(delta);
+
+    // 5. Check for death last (after all costs have been paid)
+    processHp(delta);
   }
 }
 
@@ -233,8 +248,10 @@ void Creature::actTurn(const double action) {
 }
 
 void Creature::draw() {
-  drawBody();
-  drawEyes();
+  if (b2Body_IsValid(bodyId)) {
+    drawBody();
+    drawEyes();
+  }
 }
 
 void Creature::drawBody() {
@@ -282,10 +299,20 @@ void Creature::die() {
   isDead = true;
   diedOn = time(nullptr);
 
+  // Immediately clean up the physics body to prevent use-after-free
+  if (b2Body_IsValid(bodyId)) {
+    b2DestroyBody(bodyId);
+    bodyId = b2_nullBodyId;
+  }
+
   if (genome) {
     genome->fitness = fitness;
   }
-  // TODO: Emit death signal
+
+  // Call the death callback if one is set
+  if (onDeath) {
+    onDeath(this);
+  }
 }
 
 void Creature::deductHp(float damage) {

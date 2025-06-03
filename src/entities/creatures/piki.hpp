@@ -1,4 +1,6 @@
+#pragma once
 #include "creature.hpp"
+#include "texture_manager.hpp"
 
 // class_name Piki
 // extends Creature
@@ -16,10 +18,11 @@
 // 	super()
 // 	add_to_group("pikis")
 
-class Pikis : public Creature {
+class Piki : public Creature {
 public:
-  Pikis(b2WorldId worldId, CreatureFamily family, b2Vec2 position,
-        b2Rot rotation);
+  static constexpr TextureKey TEXTURE_KEY = TextureKey::Piki;
+  static Texture2D drawTexture();
+  Piki();
   void ready() override;
   void readyBody();
   void draw() override;
