@@ -1,5 +1,7 @@
 #include "game.hpp"
 #include "camera.hpp"
+#include "imgui.h" // Need this for ImGui functions
+#include "rlImGui.h"
 
 Game::Game()
     : numEntities(0), entities2d(), entitiesGui(),
@@ -10,9 +12,17 @@ Game::Game()
   SetWindowState(FLAG_WINDOW_MAXIMIZED);
   gameCamera = new GameCamera();
   createPhysicsWorld();
+
+  // Setup rlImGui with dark theme
+  rlImGuiSetup(true);
 }
 
-Game::~Game() { delete gameCamera; }
+Game::~Game() {
+  // Cleanup rlImGui
+  rlImGuiShutdown();
+
+  delete gameCamera;
+}
 
 void Game::createPhysicsWorld() {
   b2SetLengthUnitsPerMeter(Coordinate::PPM);
@@ -66,14 +76,25 @@ void Game::update() {
 void Game::draw() {
   BeginDrawing();
   ClearBackground(BLACK);
+
   BeginMode2D(gameCamera->camera);
   for (auto &[id, entity] : entities2d) {
     entity->draw();
   }
   EndMode2D();
+
+  // Start rlImGui frame
+  rlImGuiBegin();
+  // Draw GUI entities (which now use ImGui)
   for (auto &[id, entity] : entitiesGui) {
     entity->draw();
   }
+  // Show ImGui demo window
+  ImGui::ShowDemoWindow();
+
+  // End rlImGui frame before 2D drawing
+  rlImGuiEnd();
+
   DrawFPS(10, 10);
   EndDrawing();
 }

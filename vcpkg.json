@@ -16,6 +16,11 @@
     {
       "name": "box2d",
       "version>=": "3.1.0"
+    },
+    {
+      "name": "imgui",
+      "version>=": "1.91.9",
+      "features": ["glfw-binding", "opengl3-binding"]
     }
   ]
 }
