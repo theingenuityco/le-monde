@@ -11,25 +11,32 @@ class GameCamera;
 
 class Game {
 public:
-  static const float PPM; // Pixels Per Meter - conversion factor between screen
-                          // space and world space (100 pixels = 1 meter)
-  static b2WorldId physicsWorldId; // Physics world id
+  static Game &getInstance() {
+    static Game instance;
+    return instance;
+  }
 
+  b2WorldId physicsWorldId;
   GameCamera *gameCamera;
 
   size_t numEntities;
   std::map<int, std::unique_ptr<Entity>> entities2d;
   std::map<int, std::unique_ptr<Entity>> entitiesGui;
 
-  Game();
-  ~Game();
-
-  static void createPhysicsWorld();
-
+  void createPhysicsWorld();
+  void destroyPhysicsWorld();
   void addEntity(std::unique_ptr<Entity> entity);
   void removeEntity(EntityType entityType, int entityId);
 
   void update();
   void draw();
   void start();
+
+private:
+  Game();  // Make constructor private
+  ~Game(); // Make destructor private
+
+  // Prevent copying
+  Game(const Game &) = delete;
+  Game &operator=(const Game &) = delete;
 };

@@ -1,4 +1,5 @@
 #include "toolbar.hpp"
+#include "entities/spawner.hpp"
 #include "raylib.h"
 #define RAYGUI_IMPLEMENTATION
 #include "raygui.h"
@@ -13,15 +14,15 @@ Toolbar::~Toolbar() {
   // No need to unload texture as it's managed by TextureManager
 }
 
-void Toolbar::ready() {
-  auto &textureManager = TextureManager::getInstance();
-  pikisTexture = textureManager.getTexture("piki");
-}
+void Toolbar::ready() {}
 
 void Toolbar::update() {}
 
 void Toolbar::draw() {
 
+  auto &textureManager = TextureManager::getInstance();
+  pikisTexture = textureManager.getTexture(TextureKey::Piki);
+  printf("pikisTexture.id: %d\n", pikisTexture.id);
   const float slotSize = 40.0f;
   const float padding = 5.0f;
   const int numSlots = numInventorySlots;

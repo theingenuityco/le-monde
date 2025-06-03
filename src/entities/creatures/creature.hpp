@@ -1,36 +1,15 @@
 #pragma once
 
 #include "box2d/box2d.h"
+#include "constants.hpp"
 #include "entity.hpp"
 #include "genome.hpp"
 #include "neural_net.hpp"
 #include "raylib.h"
 
-enum CreatureFamily {
-  // BASE,
-  PIKI, // prey
-  AIKO, // predator
-  // TODO: Add more families WTF?
-  // FOOD,
-  // PREY,
-  // PREDATOR,
-  // NEUTRAL,
-  // MUTANT,
-  // GOD,
-  // ANTI_GOD,
-  // ANTI_BASE,
-  // ANTI_FOOD,
-  // ANTI_PREY,
-  // ANTI_PREDATOR,
-  // ANTI_NEUTRAL,
-  // ANTI_MUTANT,
-  // ANTI_GOD,
-  // ANTI_BASE,
-};
-
 class Creature : public Entity {
 public:
-  CreatureFamily family;
+  Constants::Family family;
 
   // Spawnposition & rotation
   b2Vec2 spawnPosition;
@@ -84,7 +63,7 @@ public:
   bool isBorn{false};  // Birth state
   float fitness{0.0f}; // Evolutionary fitness score
 
-  Creature(b2WorldId worldId, CreatureFamily family, b2Vec2 position,
+  Creature(b2WorldId worldId, Constants::Family family, b2Vec2 position,
            b2Rot rotation);
 
   void ready() override;

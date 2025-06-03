@@ -36,8 +36,8 @@ void World::createCreatures() {
   for (int i = 0; i < 12; i++) {
     for (int j = 0; j < 12; j++) {
       const b2Vec2 position = {i * 20.0f, j * 20.0f};
-      auto creature = std::make_unique<Pikis>(
-          Game::physicsWorldId, CreatureFamily::PIKI, position,
+      auto creature = std::make_unique<Piki>(
+          game->physicsWorldId, position,
           b2MakeRot((rand() / (float)RAND_MAX) * 4.0f * M_PI -
                     2.0f * M_PI)); // Random angle between -2π and 2π
       creature->addGenome(ga.acquireGenome());

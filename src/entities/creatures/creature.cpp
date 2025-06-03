@@ -4,7 +4,7 @@
 #include "game.hpp"
 #include "raymath.h"
 
-Creature::Creature(b2WorldId worldId, CreatureFamily family,
+Creature::Creature(b2WorldId worldId, Constants::Family family,
                    b2Vec2 spawnPosition, b2Rot spawnRotation)
     : Entity(EntityType::Entity2D), family(family) {
   this->spawnPosition = spawnPosition;
@@ -21,13 +21,14 @@ void Creature::ready() {
 }
 
 void Creature::readyBody(b2Vec2 position, b2Rot rotation) {
+  auto &game = Game::getInstance();
   b2BodyDef bodyDef = b2DefaultBodyDef();
   bodyDef.type = b2_dynamicBody;
   bodyDef.position = position;
   bodyDef.rotation = rotation;
   bodyDef.linearDamping = 0.0f;
   bodyDef.angularDamping = 0.0f;
-  bodyId = b2CreateBody(Game::physicsWorldId, &bodyDef);
+  bodyId = b2CreateBody(game.physicsWorldId, &bodyDef);
 
   b2Circle circle;
   circle.center = (b2Vec2){0, 0};

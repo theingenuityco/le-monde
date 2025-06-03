@@ -18,17 +18,14 @@
 // 	super()
 // 	add_to_group("pikis")
 
-class Pikis : public Creature {
+class Piki : public Creature {
 public:
-  Pikis(b2WorldId worldId, CreatureFamily family, b2Vec2 position,
-        b2Rot rotation);
+  static constexpr const char *TEXTURE_KEY = "piki";
+  static Texture2D drawTexture();
+  Piki(b2WorldId worldId, b2Vec2 position, b2Rot rotation);
   void ready() override;
   void readyBody();
   void draw() override;
   void drawBody();
   void drawEyes();
-
-private:
-  static constexpr const char *PIKI_TEXTURE_KEY = "piki";
-  void readyTexture();
 };

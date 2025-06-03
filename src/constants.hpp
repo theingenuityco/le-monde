@@ -7,8 +7,11 @@ namespace Constants {
 inline constexpr b2Vec2 WORLD_POSITION{-1000.0, -1000.0};
 inline constexpr b2Vec2 WORLD_SIZE{2000.0, 2000.0};
 
+// Family constants
+enum class Family { None, Piki, Aiko };
+
 // Spawner constants
-inline constexpr double SPAWNER_BODY_SIZE = 60.0;
+inline constexpr double SPAWNER_SIZE = 60.0;
 inline constexpr double SPAWNER_AREA_SIZE = 500.0;
 
 // Piki constants

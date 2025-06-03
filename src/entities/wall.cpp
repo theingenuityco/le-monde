@@ -6,10 +6,11 @@ Wall::Wall(b2Vec2 position, b2Vec2 size)
     : Entity(EntityType::Entity2D), position(position), size(size) {}
 
 void Wall::ready() {
+  auto &game = Game::getInstance();
   b2BodyDef bodyDef = b2DefaultBodyDef();
   bodyDef.type = b2_staticBody;
   bodyDef.position = (b2Vec2){position.x + size.x / 2, position.y + size.y / 2};
-  bodyId = b2CreateBody(Game::physicsWorldId, &bodyDef);
+  bodyId = b2CreateBody(game.physicsWorldId, &bodyDef);
   b2Polygon box = b2MakeBox(size.x / 2, size.y / 2);
   b2ShapeDef shapeDef = b2DefaultShapeDef();
   b2CreatePolygonShape(bodyId, &shapeDef, &box);

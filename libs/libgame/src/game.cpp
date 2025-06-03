@@ -1,8 +1,18 @@
 #include "game.hpp"
 #include "camera.hpp"
 
-const float Game::PPM = Coordinate::PPM; // Use the same PPM value as Coordinate
-b2WorldId Game::physicsWorldId = b2_nullWorldId;
+Game::Game()
+    : numEntities(0), entities2d(), entitiesGui(),
+      physicsWorldId(b2_nullWorldId) {
+  SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_WINDOW_RESIZABLE);
+  SetTargetFPS(120);
+  InitWindow(800, 600, "Game");
+  SetWindowState(FLAG_WINDOW_MAXIMIZED);
+  gameCamera = new GameCamera();
+  createPhysicsWorld();
+}
+
+Game::~Game() { delete gameCamera; }
 
 void Game::createPhysicsWorld() {
   b2SetLengthUnitsPerMeter(Coordinate::PPM);
@@ -11,13 +21,12 @@ void Game::createPhysicsWorld() {
   physicsWorldId = b2CreateWorld(&worldDef);
 }
 
-Game::Game() : numEntities(0), entities2d(), entitiesGui() {
-  SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_WINDOW_RESIZABLE);
-  SetTargetFPS(120);
-  gameCamera = new GameCamera();
+void Game::destroyPhysicsWorld() {
+  if (b2World_IsValid(physicsWorldId)) {
+    b2DestroyWorld(physicsWorldId);
+    physicsWorldId = b2_nullWorldId;
+  }
 }
-
-Game::~Game() { delete gameCamera; }
 
 void Game::addEntity(std::unique_ptr<Entity> entity) {
   if (entity->entityType == EntityType::Entity2D) {
@@ -70,8 +79,6 @@ void Game::draw() {
 }
 
 void Game::start() {
-  InitWindow(800, 600, "Game");
-  SetWindowState(FLAG_WINDOW_MAXIMIZED);
   while (!WindowShouldClose()) {
     update();
     draw();

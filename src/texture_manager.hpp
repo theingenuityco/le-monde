@@ -4,6 +4,11 @@
 #include <string>
 #include <unordered_map>
 
+enum class TextureKey {
+  Spawner,
+  Piki,
+};
+
 class TextureManager {
 public:
   static TextureManager &getInstance() {
@@ -11,17 +16,17 @@ public:
     return instance;
   }
 
-  // Load a texture and store it with a key
-  void loadTexture(const std::string &key, const std::string &path);
+  // Draw a texture and store it with a key
+  Texture2D drawTexture(const TextureKey &key);
 
-  // Load a texture from an image and store it with a key
-  void loadTextureFromImage(const std::string &key, Image image);
+  // Set a texture by key
+  void setTexture(const TextureKey &key, const Texture2D &texture);
 
   // Get a texture by key
-  Texture2D &getTexture(const std::string &key);
+  Texture2D &getTexture(const TextureKey &key);
 
-  // Check if a texture exists
-  bool hasTexture(const std::string &key);
+  // Load all textures
+  void loadAll();
 
   // Unload all textures
   void unloadAll();
@@ -34,5 +39,5 @@ private:
   TextureManager(const TextureManager &) = delete;
   TextureManager &operator=(const TextureManager &) = delete;
 
-  std::unordered_map<std::string, Texture2D> textures;
+  std::unordered_map<TextureKey, Texture2D> textures;
 };
