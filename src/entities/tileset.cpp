@@ -54,7 +54,7 @@ void Tileset::draw() {
 
 void Tileset::renderBatched() {
   // Group tiles by texture type for batch rendering
-  std::unordered_map<int, std::vector<BaseTile *>> tilesByType;
+  std::unordered_map<int, std::vector<Tile *>> tilesByType;
 
   // Collect all tiles grouped by their texture key
   int totalTiles = 0;
@@ -119,7 +119,7 @@ void Tileset::renderBatchedVisible(b2Vec2 cameraPos, b2Vec2 viewSize) {
   int maxY = std::min(tilesY - 1, static_cast<int>(maxGrid.y));
 
   // Group visible tiles by texture type
-  std::unordered_map<int, std::vector<BaseTile *>> visibleTilesByType;
+  std::unordered_map<int, std::vector<Tile *>> visibleTilesByType;
   int visibleTiles = 0;
 
   for (int x = minX; x <= maxX; x++) {
@@ -160,7 +160,7 @@ void Tileset::renderBatchedVisible(b2Vec2 cameraPos, b2Vec2 viewSize) {
   }
 }
 
-void Tileset::renderTilesBatch(const std::vector<BaseTile *> &tilesToRender,
+void Tileset::renderTilesBatch(const std::vector<Tile *> &tilesToRender,
                                TextureKey textureKey) {
   if (tilesToRender.empty())
     return;
@@ -183,7 +183,7 @@ void Tileset::renderTilesBatch(const std::vector<BaseTile *> &tilesToRender,
   // Batch render all tiles of this type
   // Note: We could further optimize this with geometry instancing or custom
   // batching
-  for (BaseTile *tile : tilesToRender) {
+  for (Tile *tile : tilesToRender) {
     Vector2 screenPos = tile->getScreenPosition();
     Rectangle destRec = {screenPos.x, screenPos.y, tileScreenSize.x,
                          tileScreenSize.y};
@@ -240,21 +240,21 @@ void Tileset::initializeTile(int x, int y) {
   tiles[x][y] = std::make_unique<TileDirt>(tileWorldPos, gridPos);
 }
 
-BaseTile *Tileset::getTileAt(int gridX, int gridY) const {
+Tile *Tileset::getTileAt(int gridX, int gridY) const {
   if (!isValidGridPosition(gridX, gridY)) {
     return nullptr;
   }
   return tiles[gridX][gridY].get();
 }
 
-BaseTile *Tileset::getTileAtWorldPosition(b2Vec2 worldPos) const {
+Tile *Tileset::getTileAtWorldPosition(b2Vec2 worldPos) const {
   b2Vec2 gridPos = worldToGrid(worldPos);
   return getTileAt(static_cast<int>(gridPos.x), static_cast<int>(gridPos.y));
 }
 
-std::vector<BaseTile *> Tileset::getTilesInRadius(b2Vec2 centerPos,
-                                                  float radius) const {
-  std::vector<BaseTile *> result;
+std::vector<Tile *> Tileset::getTilesInRadius(b2Vec2 centerPos,
+                                              float radius) const {
+  std::vector<Tile *> result;
 
   // Calculate grid bounds for the radius
   b2Vec2 minGridPos = worldToGrid({centerPos.x - radius, centerPos.y - radius});
@@ -267,7 +267,7 @@ std::vector<BaseTile *> Tileset::getTilesInRadius(b2Vec2 centerPos,
 
   for (int x = minX; x <= maxX; x++) {
     for (int y = minY; y <= maxY; y++) {
-      BaseTile *tile = getTileAt(x, y);
+      Tile *tile = getTileAt(x, y);
       if (tile) {
         b2Vec2 tileCenter = tile->getCenter();
         float distance = sqrt(pow(tileCenter.x - centerPos.x, 2) +
@@ -298,10 +298,9 @@ bool Tileset::isValidGridPosition(int gridX, int gridY) const {
 
 void Tileset::regenerateArea(b2Vec2 centerPos, float radius) {
   // Get tiles in radius and regenerate them
-  std::vector<BaseTile *> tilesToRegenerate =
-      getTilesInRadius(centerPos, radius);
+  std::vector<Tile *> tilesToRegenerate = getTilesInRadius(centerPos, radius);
 
-  for (BaseTile *tile : tilesToRegenerate) {
+  for (Tile *tile : tilesToRegenerate) {
     if (tile) {
       int gridX = static_cast<int>(tile->gridPosition.x);
       int gridY = static_cast<int>(tile->gridPosition.y);

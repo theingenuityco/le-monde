@@ -12,7 +12,7 @@ set(SOURCES
     src/entities/background.cpp
     src/entities/spawner.cpp
     src/entities/tileset.cpp
-    src/entities/tiles/base_tile.cpp
+    src/entities/tiles/tile.cpp
     src/entities/tiles/tile_dirt.cpp
     src/entities/creatures/creature.cpp
     src/entities/creatures/piki.cpp

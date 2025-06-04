@@ -48,19 +48,19 @@ void World::createInitialSpawner() {
   game->addEntity(std::unique_ptr<Spawner>(spawner));
 }
 
-BaseTile *World::getTileAtWorldPosition(b2Vec2 worldPos) const {
+Tile *World::getTileAtWorldPosition(b2Vec2 worldPos) const {
   if (tileset) {
     return tileset->getTileAtWorldPosition(worldPos);
   }
   return nullptr;
 }
 
-std::vector<BaseTile *> World::getTilesInRadius(b2Vec2 centerPos,
-                                                float radius) const {
+std::vector<Tile *> World::getTilesInRadius(b2Vec2 centerPos,
+                                            float radius) const {
   if (tileset) {
     return tileset->getTilesInRadius(centerPos, radius);
   }
-  return std::vector<BaseTile *>();
+  return std::vector<Tile *>();
 }
 
 // void World::createCreatures() {

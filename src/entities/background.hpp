@@ -2,8 +2,8 @@
 
 #include "box2d/box2d.h"
 #include "entity.hpp"
+#include "noise/noise.h"
 #include "raylib.h"
-#include <noise/noise.h>
 
 class Background : public Entity {
 public:

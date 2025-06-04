@@ -4,12 +4,12 @@
 #include "entity.hpp"
 #include "raylib.h"
 
-class BaseTile : public Entity {
+class Tile : public Entity {
 public:
   b2Vec2 worldPosition; // World position of the tile's bottom-left corner
   b2Vec2 gridPosition;  // Grid coordinates (x, y indices)
 
-  BaseTile(b2Vec2 worldPos, b2Vec2 gridPos);
+  Tile(b2Vec2 worldPos, b2Vec2 gridPos);
 
   void ready() override;
   void update() override;

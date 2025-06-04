@@ -15,7 +15,12 @@ Texture2D Spawner::drawTexture() {
 
 Spawner::Spawner() : Entity(EntityType::Entity2D) {}
 
-Spawner::~Spawner() {}
+Spawner::~Spawner() {
+  // Clean up physics body to prevent memory leak
+  if (b2Body_IsValid(bodyId)) {
+    b2DestroyBody(bodyId);
+  }
+}
 
 void Spawner::ready() { readyBody(); }
 

@@ -11,6 +11,7 @@ public:
   b2BodyId bodyId;
 
   Wall(b2Vec2 position, b2Vec2 size);
+  ~Wall();
   void ready();
   void update();
   void draw();

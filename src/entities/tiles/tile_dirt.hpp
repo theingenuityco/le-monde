@@ -1,9 +1,9 @@
 #pragma once
 
-#include "base_tile.hpp"
 #include "texture_manager.hpp"
+#include "tile.hpp"
 
-class TileDirt : public BaseTile {
+class TileDirt : public Tile {
 public:
   TileDirt(b2Vec2 worldPos, b2Vec2 gridPos);
 

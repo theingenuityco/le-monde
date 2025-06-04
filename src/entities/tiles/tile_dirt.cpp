@@ -5,8 +5,7 @@
 #include <cstdlib>
 #include <ctime>
 
-TileDirt::TileDirt(b2Vec2 worldPos, b2Vec2 gridPos)
-    : BaseTile(worldPos, gridPos) {}
+TileDirt::TileDirt(b2Vec2 worldPos, b2Vec2 gridPos) : Tile(worldPos, gridPos) {}
 
 Texture2D TileDirt::drawTexture() {
   Vector2 tileSize = Coordinate::WorldToScreen(Constants::TILE_SIZE);
@@ -49,5 +48,5 @@ Texture2D TileDirt::drawTexture() {
 }
 
 int TileDirt::getTextureKey() const {
-  return static_cast<int>(TextureKey::TILE_DIRT);
+  return static_cast<int>(TextureKey::TileDirt);
 }

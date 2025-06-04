@@ -9,7 +9,7 @@ Texture2D TextureManager::drawTexture(const TextureKey &key) {
     return Spawner::drawTexture();
   case TextureKey::Piki:
     return Piki::drawTexture();
-  case TextureKey::TILE_DIRT:
+  case TextureKey::TileDirt:
     return TileDirt::drawTexture();
   }
 }
@@ -22,7 +22,7 @@ void TextureManager::setTexture(const TextureKey &key,
 void TextureManager::loadAll() {
   setTexture(TextureKey::Spawner, Spawner::drawTexture());
   setTexture(TextureKey::Piki, Piki::drawTexture());
-  setTexture(TextureKey::TILE_DIRT, TileDirt::drawTexture());
+  setTexture(TextureKey::TileDirt, TileDirt::drawTexture());
 }
 
 Texture2D &TextureManager::getTexture(const TextureKey &key) {
