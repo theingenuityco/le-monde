@@ -244,6 +244,7 @@ Le Monde can be used for:
 - Langton, C. G. (1986). **[Studying artificial life with cellular automata](https://www.researchgate.net/publication/225718215_Studying_artificial_life_with_cellular_automata)**. *Physica D: Nonlinear Phenomena*, 22(1-3), 120-149.
 
 ### Inspiration and Related Work
+- **[The Bibites](https://www.thebibites.com/)** - Léo Caussan's artificial life simulation with evolving neural network creatures
 - **[Tierra](http://life.ou.edu/tierra/)** - Thomas S. Ray's artificial life simulator
 - **[Avida](https://avida.devosoft.org/)** - Digital evolution research platform
 - **[OpenAI Gym](https://gym.openai.com/)** - Toolkit for developing and comparing reinforcement learning algorithms
