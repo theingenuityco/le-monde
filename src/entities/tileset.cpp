@@ -4,6 +4,7 @@
 #include "game.hpp"
 #include "texture_manager.hpp"
 #include "tiles/tile_dirt.hpp"
+#include "tiles/tile_water.hpp"
 #include <algorithm>
 #include <cmath>
 #include <unordered_map>
@@ -235,9 +236,33 @@ void Tileset::initializeTile(int x, int y) {
   b2Vec2 tileWorldPos = gridToWorld(x, y);
   b2Vec2 gridPos = {static_cast<float>(x), static_cast<float>(y)};
 
-  // Create dirt tile for now - later this can be expanded to different tile
-  // types
-  tiles[x][y] = std::make_unique<TileDirt>(tileWorldPos, gridPos);
+  // Use simple noise-based generation to create water bodies
+  // Create water in certain areas based on position and simple noise
+  float noiseScale = 0.05f;    // Adjust this to change water area size
+  float waterThreshold = 0.3f; // Adjust this to change water frequency
+
+  // Simple noise function using sine waves for deterministic generation
+  float noise1 = sin(x * noiseScale) * cos(y * noiseScale);
+  float noise2 = sin(x * noiseScale * 2.3f) * cos(y * noiseScale * 1.7f) * 0.5f;
+  float combinedNoise = noise1 + noise2;
+
+  // Create water in lower areas (negative noise values above threshold)
+  bool isWater = combinedNoise < -waterThreshold;
+
+  // Also create some water near the center of the world for guaranteed water
+  // features
+  float centerX = tilesX * 0.5f;
+  float centerY = tilesY * 0.5f;
+  float distanceFromCenter = sqrt(pow(x - centerX, 2) + pow(y - centerY, 2));
+  float centerWaterRadius = tilesX * 0.15f; // 15% of world size
+  bool isNearCenter =
+      distanceFromCenter < centerWaterRadius && combinedNoise < 0.1f;
+
+  if (isWater || isNearCenter) {
+    tiles[x][y] = std::make_unique<TileWater>(tileWorldPos, gridPos);
+  } else {
+    tiles[x][y] = std::make_unique<TileDirt>(tileWorldPos, gridPos);
+  }
 }
 
 Tile *Tileset::getTileAt(int gridX, int gridY) const {

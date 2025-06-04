@@ -2,6 +2,7 @@
 #include "entities/creatures/piki.hpp"
 #include "entities/spawner.hpp"
 #include "entities/tiles/tile_dirt.hpp"
+#include "entities/tiles/tile_water.hpp"
 
 Texture2D TextureManager::drawTexture(const TextureKey &key) {
   switch (key) {
@@ -11,6 +12,8 @@ Texture2D TextureManager::drawTexture(const TextureKey &key) {
     return Piki::drawTexture();
   case TextureKey::TileDirt:
     return TileDirt::drawTexture();
+  case TextureKey::TileWater:
+    return TileWater::drawTexture();
   }
 }
 
@@ -23,6 +26,7 @@ void TextureManager::loadAll() {
   setTexture(TextureKey::Spawner, Spawner::drawTexture());
   setTexture(TextureKey::Piki, Piki::drawTexture());
   setTexture(TextureKey::TileDirt, TileDirt::drawTexture());
+  setTexture(TextureKey::TileWater, TileWater::drawTexture());
 }
 
 Texture2D &TextureManager::getTexture(const TextureKey &key) {

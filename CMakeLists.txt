@@ -14,6 +14,7 @@ set(SOURCES
     src/entities/tileset.cpp
     src/entities/tiles/tile.cpp
     src/entities/tiles/tile_dirt.cpp
+    src/entities/tiles/tile_water.cpp
     src/entities/creatures/creature.cpp
     src/entities/creatures/piki.cpp
     src/gui.cpp
