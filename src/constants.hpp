@@ -4,8 +4,13 @@
 
 namespace Constants {
 // World bounds
-inline constexpr b2Vec2 WORLD_POSITION{-1000.0, -1000.0};
-inline constexpr b2Vec2 WORLD_SIZE{2000.0, 2000.0};
+inline constexpr b2Vec2 WORLD_POSITION{-4000.0, -4000.0};
+inline constexpr b2Vec2 WORLD_SIZE{8000.0, 8000.0};
+
+// Tileset constants
+inline constexpr b2Vec2 TILE_SIZE{100.0, 100.0};
+inline constexpr int TILES_X = static_cast<int>(WORLD_SIZE.x / TILE_SIZE.x);
+inline constexpr int TILES_Y = static_cast<int>(WORLD_SIZE.y / TILE_SIZE.y);
 
 // Family constants
 enum class Family { None, Piki, Aiko };

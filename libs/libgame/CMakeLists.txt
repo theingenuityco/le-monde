@@ -30,6 +30,7 @@ find_package(raylib CONFIG REQUIRED)
 find_package(box2d CONFIG REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
 find_package(imgui CONFIG REQUIRED)
+find_package(unofficial-noise CONFIG REQUIRED)
 
 add_library(${PROJECT_NAME} ${SOURCES})
 
@@ -46,6 +47,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC raylib)
 target_link_libraries(${PROJECT_NAME} PUBLIC box2d::box2d)
 target_link_libraries(${PROJECT_NAME} PUBLIC glfw)
 target_link_libraries(${PROJECT_NAME} PUBLIC imgui::imgui)
+target_link_libraries(${PROJECT_NAME} PUBLIC unofficial::noise::noise-static)
 
 # Add rlImGui source files to our library
 target_sources(${PROJECT_NAME} PRIVATE 

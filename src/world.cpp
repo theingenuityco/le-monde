@@ -3,11 +3,12 @@
 #include "entities/background.hpp"
 #include "entities/creatures/piki.hpp"
 #include "entities/spawner.hpp"
+#include "entities/tileset.hpp"
 #include "entities/wall.hpp"
 #include "genetic_algo.hpp"
 
 World::World(Game *game, b2Vec2 position, b2Vec2 size)
-    : game(game), position(position), size(size) {}
+    : game(game), position(position), size(size), tileset(nullptr) {}
 
 void World::createBounds() {
   float thickness = 4.0f;
@@ -32,6 +33,12 @@ void World::createBackground() {
   game->addEntity(std::make_unique<Background>(background));
 }
 
+void World::createTileset() {
+  auto tilesetEntity = std::make_unique<Tileset>(position, size);
+  tileset = tilesetEntity.get(); // Store raw pointer for access
+  game->addEntity(std::move(tilesetEntity));
+}
+
 void World::createInitialSpawner() {
   Spawner *spawner = new Spawner();
   spawner->position =
@@ -39,6 +46,21 @@ void World::createInitialSpawner() {
   spawner->rotation = b2MakeRot(0);
   spawner->family = Constants::Family::Piki;
   game->addEntity(std::unique_ptr<Spawner>(spawner));
+}
+
+Tile *World::getTileAtWorldPosition(b2Vec2 worldPos) const {
+  if (tileset) {
+    return tileset->getTileAtWorldPosition(worldPos);
+  }
+  return nullptr;
+}
+
+std::vector<Tile *> World::getTilesInRadius(b2Vec2 centerPos,
+                                            float radius) const {
+  if (tileset) {
+    return tileset->getTilesInRadius(centerPos, radius);
+  }
+  return std::vector<Tile *>();
 }
 
 // void World::createCreatures() {

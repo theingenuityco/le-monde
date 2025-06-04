@@ -12,6 +12,7 @@ int main() {
   World world(&game, Constants::WORLD_POSITION, Constants::WORLD_SIZE);
   world.createBounds();
   world.createBackground();
+  world.createTileset();
   world.createInitialSpawner();
 
   Gui gui(&game);
