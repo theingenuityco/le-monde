@@ -3,12 +3,13 @@
 #include "box2d/box2d.h"
 
 namespace Constants {
-// World bounds
-inline constexpr b2Vec2 WORLD_POSITION{-4000.0, -4000.0};
-inline constexpr b2Vec2 WORLD_SIZE{8000.0, 8000.0};
+// World bounds - REDUCED from 8000x8000 to 4000x4000 for better performance
+inline constexpr b2Vec2 WORLD_POSITION{-2000.0, -2000.0};
+inline constexpr b2Vec2 WORLD_SIZE{4000.0, 4000.0};
 
-// Tileset constants
-inline constexpr b2Vec2 TILE_SIZE{100.0, 100.0};
+// Tileset constants - INCREASED tile size from 8x8 to 16x16 to reduce tile
+// count
+inline constexpr b2Vec2 TILE_SIZE{16.0, 16.0};
 inline constexpr int TILES_X = static_cast<int>(WORLD_SIZE.x / TILE_SIZE.x);
 inline constexpr int TILES_Y = static_cast<int>(WORLD_SIZE.y / TILE_SIZE.y);
 

@@ -7,7 +7,7 @@ Game::Game()
     : numEntities(0), entities2d(), entitiesGui(),
       physicsWorldId(b2_nullWorldId) {
   SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_WINDOW_RESIZABLE);
-  SetTargetFPS(120);
+  SetTargetFPS(60);
   InitWindow(800, 600, "Game");
   SetWindowState(FLAG_WINDOW_MAXIMIZED);
   gameCamera = new GameCamera();

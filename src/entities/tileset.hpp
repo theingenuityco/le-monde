@@ -1,69 +1,57 @@
 #pragma once
 
 #include "box2d/box2d.h"
+#include "chunk_manager.hpp"
 #include "entity.hpp"
 #include "raylib.h"
-#include "texture_manager.hpp"
 #include "tiles/tile.hpp"
 #include <memory>
-#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
-class Game; // Forward declaration
-class Camera2D;
+// Forward declarations
+class Tile;
 
 class Tileset : public Entity {
-public:
-  std::vector<std::vector<std::unique_ptr<Tile>>> tiles;
-  int tilesX, tilesY;
+private:
+  // World properties
   b2Vec2 worldPosition;
   b2Vec2 worldSize;
+  int tilesX, tilesY;
 
-  static constexpr float TILES_WIDTH = 64;
-  static constexpr float TILES_HEIGHT = 64;
+  // Chunk-based tile management
+  std::unique_ptr<ChunkManager> chunkManager;
 
+public:
   Tileset(b2Vec2 worldPos, b2Vec2 worldSz);
+  ~Tileset() = default;
 
   void ready() override;
   void update() override;
   void draw() override;
 
-  // Tile access methods
+  // Tile access methods (now delegated to chunk manager)
   Tile *getTileAt(int gridX, int gridY) const;
   Tile *getTileAtWorldPosition(b2Vec2 worldPos) const;
   std::vector<Tile *> getTilesInRadius(b2Vec2 centerPos, float radius) const;
 
-  // Grid conversion utilities
+  // Coordinate conversion
   b2Vec2 worldToGrid(b2Vec2 worldPos) const;
   b2Vec2 gridToWorld(int gridX, int gridY) const;
   bool isValidGridPosition(int gridX, int gridY) const;
 
-  // Tile modification
+  // Area operations
   void regenerateArea(b2Vec2 centerPos, float radius);
 
-  // Rendering optimization
-  void drawVisibleTiles(b2Vec2 cameraPos, b2Vec2 viewSize);
+  // Access to chunk manager for tile generation
+  ChunkManager *getChunkManager() const { return chunkManager.get(); }
 
-  void generateTileset();
+  // Tile generation method for chunk manager to use
+  void initializeTile(int x, int y, std::unique_ptr<Tile> &tilePtr);
 
-  void drawTiles(Camera2D *camera);
-
-private:
-  void generateTiles();
-  void initializeTile(int x, int y);
-
-  // Batch rendering
-  void renderBatched();
-  void renderBatchedVisible(b2Vec2 cameraPos, b2Vec2 viewSize);
-  void renderTilesBatch(const std::vector<Tile *> &tilesToRender,
-                        TextureKey textureKey);
-
-  void generateBaseTileColor(int x, int y, float frequency, float lacunarity,
-                             float gain, int octaves, int offsetX, int offsetY,
-                             Color &topColor, Color &midColor,
-                             Color &bottomColor);
-
-  void drawTilesBatched(Camera2D *camera);
-
-  void regenerateTilesBatch(Tile *tile);
+  // Getters
+  b2Vec2 getWorldPosition() const { return worldPosition; }
+  b2Vec2 getWorldSize() const { return worldSize; }
+  int getTilesX() const { return tilesX; }
+  int getTilesY() const { return tilesY; }
 };

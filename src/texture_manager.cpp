@@ -23,10 +23,16 @@ void TextureManager::setTexture(const TextureKey &key,
 }
 
 void TextureManager::loadAll() {
+  TraceLog(LOG_INFO, "🎨 Loading all textures...");
   setTexture(TextureKey::Spawner, Spawner::drawTexture());
+  TraceLog(LOG_INFO, "   ✅ Spawner texture loaded");
   setTexture(TextureKey::Piki, Piki::drawTexture());
+  TraceLog(LOG_INFO, "   ✅ Piki texture loaded");
   setTexture(TextureKey::TileDirt, TileDirt::drawTexture());
+  TraceLog(LOG_INFO, "   ✅ TileDirt texture loaded");
   setTexture(TextureKey::TileWater, TileWater::drawTexture());
+  TraceLog(LOG_INFO, "   ✅ TileWater texture loaded");
+  TraceLog(LOG_INFO, "🎨 All textures loaded successfully");
 }
 
 Texture2D &TextureManager::getTexture(const TextureKey &key) {
