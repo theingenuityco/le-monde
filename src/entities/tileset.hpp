@@ -2,15 +2,17 @@
 
 #include "box2d/box2d.h"
 #include "entity.hpp"
-#include "tile.hpp"
+#include "texture_manager.hpp"
+#include "tiles/base_tile.hpp"
 #include <memory>
+#include <unordered_map>
 #include <vector>
 
 class Game; // Forward declaration
 
 class Tileset : public Entity {
 public:
-  std::vector<std::vector<std::unique_ptr<Tile>>> tiles;
+  std::vector<std::vector<std::unique_ptr<BaseTile>>> tiles;
   int tilesX, tilesY;
   b2Vec2 worldPosition;
   b2Vec2 worldSize;
@@ -22,9 +24,10 @@ public:
   void draw() override;
 
   // Tile access methods
-  Tile *getTileAt(int gridX, int gridY) const;
-  Tile *getTileAtWorldPosition(b2Vec2 worldPos) const;
-  std::vector<Tile *> getTilesInRadius(b2Vec2 centerPos, float radius) const;
+  BaseTile *getTileAt(int gridX, int gridY) const;
+  BaseTile *getTileAtWorldPosition(b2Vec2 worldPos) const;
+  std::vector<BaseTile *> getTilesInRadius(b2Vec2 centerPos,
+                                           float radius) const;
 
   // Grid conversion utilities
   b2Vec2 worldToGrid(b2Vec2 worldPos) const;
@@ -32,7 +35,6 @@ public:
   bool isValidGridPosition(int gridX, int gridY) const;
 
   // Tile modification
-  void setTileType(int gridX, int gridY, TileType type);
   void regenerateArea(b2Vec2 centerPos, float radius);
 
   // Rendering optimization
@@ -41,4 +43,10 @@ public:
 private:
   void generateTiles();
   void initializeTile(int x, int y);
+
+  // Batch rendering
+  void renderBatched();
+  void renderBatchedVisible(b2Vec2 cameraPos, b2Vec2 viewSize);
+  void renderTilesBatch(const std::vector<BaseTile *> &tilesToRender,
+                        TextureKey textureKey);
 };

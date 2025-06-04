@@ -8,6 +8,7 @@
 enum class TextureKey {
   Spawner,
   Piki,
+  TILE_DIRT,
 };
 
 class TextureManager {

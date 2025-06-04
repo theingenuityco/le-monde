@@ -11,8 +11,9 @@ set(SOURCES
     src/entities/wall.cpp
     src/entities/background.cpp
     src/entities/spawner.cpp
-    src/entities/tile.cpp
     src/entities/tileset.cpp
+    src/entities/tiles/base_tile.cpp
+    src/entities/tiles/tile_dirt.cpp
     src/entities/creatures/creature.cpp
     src/entities/creatures/piki.cpp
     src/gui.cpp

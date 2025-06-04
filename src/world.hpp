@@ -17,6 +17,7 @@ public:
   void createInitialSpawner();
 
   // Tileset access methods
-  Tile *getTileAtWorldPosition(b2Vec2 worldPos) const;
-  std::vector<Tile *> getTilesInRadius(b2Vec2 centerPos, float radius) const;
+  BaseTile *getTileAtWorldPosition(b2Vec2 worldPos) const;
+  std::vector<BaseTile *> getTilesInRadius(b2Vec2 centerPos,
+                                           float radius) const;
 };

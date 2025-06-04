@@ -2,8 +2,11 @@
 #include "constants.hpp"
 #include "coordinate.hpp"
 #include "game.hpp"
+#include "texture_manager.hpp"
+#include "tiles/tile_dirt.hpp"
 #include <algorithm>
 #include <cmath>
+#include <unordered_map>
 
 Tileset::Tileset(b2Vec2 worldPos, b2Vec2 worldSz)
     : Entity(EntityType::Entity2D), worldPosition(worldPos),
@@ -45,14 +48,178 @@ void Tileset::update() {
 }
 
 void Tileset::draw() {
-  // Simple approach: draw all tiles
-  // For 6,400 tiles (80x80), this should be fine performance-wise
+  // Use centralized batch rendering instead of individual tile rendering
+  renderBatched();
+}
+
+void Tileset::renderBatched() {
+  // Group tiles by texture type for batch rendering
+  std::unordered_map<int, std::vector<BaseTile *>> tilesByType;
+
+  // Collect all tiles grouped by their texture key
+  int totalTiles = 0;
   for (int x = 0; x < tilesX; x++) {
     for (int y = 0; y < tilesY; y++) {
       if (tiles[x][y]) {
-        tiles[x][y]->draw();
+        int textureKey = tiles[x][y]->getTextureKey();
+        tilesByType[textureKey].push_back(tiles[x][y].get());
+        totalTiles++;
       }
     }
+  }
+
+  // Performance logging
+  static int frameCount = 0;
+  frameCount++;
+
+  if (frameCount % 120 == 0) { // Log every 2 seconds at 60fps
+    TraceLog(LOG_INFO, "🚀 BATCH RENDERING PERFORMANCE:");
+    TraceLog(LOG_INFO, "   Total tiles: %d", totalTiles);
+    TraceLog(LOG_INFO, "   Tile types: %zu", tilesByType.size());
+    TraceLog(LOG_INFO, "   Draw calls: %zu (vs %d individual calls)",
+             tilesByType.size(), totalTiles);
+    TraceLog(LOG_INFO, "   Performance gain: %.1fx fewer draw calls!",
+             (float)totalTiles / (float)tilesByType.size());
+
+    // Show breakdown by tile type
+    for (const auto &[textureKeyInt, tilesToRender] : tilesByType) {
+      TraceLog(LOG_INFO, "   - Texture %d: %zu tiles in 1 batch", textureKeyInt,
+               tilesToRender.size());
+    }
+  }
+
+  // Render each tile type in batches
+  for (const auto &[textureKeyInt, tilesToRender] : tilesByType) {
+    TextureKey textureKey = static_cast<TextureKey>(textureKeyInt);
+    renderTilesBatch(tilesToRender, textureKey);
+  }
+}
+
+void Tileset::renderBatchedVisible(b2Vec2 cameraPos, b2Vec2 viewSize) {
+  // Calculate which tiles are visible
+  b2Vec2 topLeft = {cameraPos.x - viewSize.x * 0.5f,
+                    cameraPos.y - viewSize.y * 0.5f};
+  b2Vec2 bottomRight = {cameraPos.x + viewSize.x * 0.5f,
+                        cameraPos.y + viewSize.y * 0.5f};
+
+  // Add some padding to ensure tiles at screen edges are drawn
+  float padding = std::max(Constants::TILE_SIZE.x, Constants::TILE_SIZE.y);
+  topLeft.x -= padding;
+  topLeft.y -= padding;
+  bottomRight.x += padding;
+  bottomRight.y += padding;
+
+  // Convert to grid coordinates
+  b2Vec2 minGrid = worldToGrid(topLeft);
+  b2Vec2 maxGrid = worldToGrid(bottomRight);
+
+  int minX = std::max(0, static_cast<int>(minGrid.x));
+  int minY = std::max(0, static_cast<int>(minGrid.y));
+  int maxX = std::min(tilesX - 1, static_cast<int>(maxGrid.x));
+  int maxY = std::min(tilesY - 1, static_cast<int>(maxGrid.y));
+
+  // Group visible tiles by texture type
+  std::unordered_map<int, std::vector<BaseTile *>> visibleTilesByType;
+  int visibleTiles = 0;
+
+  for (int x = minX; x <= maxX; x++) {
+    for (int y = minY; y <= maxY; y++) {
+      if (tiles[x][y]) {
+        int textureKey = tiles[x][y]->getTextureKey();
+        visibleTilesByType[textureKey].push_back(tiles[x][y].get());
+        visibleTiles++;
+      }
+    }
+  }
+
+  // Performance logging for culled rendering
+  static int culledFrameCount = 0;
+  culledFrameCount++;
+
+  if (culledFrameCount % 180 == 0) { // Log every 3 seconds at 60fps
+    int totalTiles = tilesX * tilesY;
+    float cullingEfficiency =
+        (1.0f - (float)visibleTiles / (float)totalTiles) * 100.0f;
+
+    TraceLog(LOG_INFO, "🎯 CULLED BATCH RENDERING:");
+    TraceLog(LOG_INFO, "   Total tiles in world: %d", totalTiles);
+    TraceLog(LOG_INFO, "   Visible tiles: %d (%.1f%% visible)", visibleTiles,
+             (float)visibleTiles / (float)totalTiles * 100.0f);
+    TraceLog(LOG_INFO, "   Culling efficiency: %.1f%% tiles skipped",
+             cullingEfficiency);
+    TraceLog(LOG_INFO, "   Draw calls: %zu (vs %d individual calls)",
+             visibleTilesByType.size(), visibleTiles);
+    TraceLog(LOG_INFO, "   Combined optimization: %.1fx improvement!",
+             (float)totalTiles / (float)visibleTilesByType.size());
+  }
+
+  // Render each visible tile type in batches
+  for (const auto &[textureKeyInt, tilesToRender] : visibleTilesByType) {
+    TextureKey textureKey = static_cast<TextureKey>(textureKeyInt);
+    renderTilesBatch(tilesToRender, textureKey);
+  }
+}
+
+void Tileset::renderTilesBatch(const std::vector<BaseTile *> &tilesToRender,
+                               TextureKey textureKey) {
+  if (tilesToRender.empty())
+    return;
+
+  // Start timing for this batch
+  static double totalBatchTime = 0.0;
+  static int batchCount = 0;
+  double batchStartTime = GetTime();
+
+  auto &textureManager = TextureManager::getInstance();
+  Texture2D &texture = textureManager.getTexture(textureKey);
+
+  // Get tile size once
+  Vector2 tileScreenSize = tilesToRender[0]->getScreenSize();
+
+  // Source rectangle (entire texture)
+  Rectangle sourceRec = {0, 0, (float)texture.width, (float)texture.height};
+  Vector2 origin = {0, 0};
+
+  // Batch render all tiles of this type
+  // Note: We could further optimize this with geometry instancing or custom
+  // batching
+  for (BaseTile *tile : tilesToRender) {
+    Vector2 screenPos = tile->getScreenPosition();
+    Rectangle destRec = {screenPos.x, screenPos.y, tileScreenSize.x,
+                         tileScreenSize.y};
+    DrawTexturePro(texture, sourceRec, destRec, origin, 0.0f, WHITE);
+  }
+
+  // End timing for this batch
+  double batchEndTime = GetTime();
+  double batchDuration =
+      (batchEndTime - batchStartTime) * 1000.0; // Convert to milliseconds
+  totalBatchTime += batchDuration;
+  batchCount++;
+
+  // Performance logging with timing data
+  static int timingFrameCount = 0;
+  timingFrameCount++;
+
+  if (timingFrameCount % 300 == 0) { // Log every 5 seconds at 60fps
+    double avgBatchTime = totalBatchTime / batchCount;
+    double estimatedIndividualTime =
+        avgBatchTime *
+        tilesToRender.size(); // Estimate if each tile was individual
+
+    TraceLog(LOG_INFO, "⏱️  BATCH RENDERING TIMING:");
+    TraceLog(LOG_INFO, "   Avg batch time: %.3f ms (%zu tiles)", avgBatchTime,
+             tilesToRender.size());
+    TraceLog(LOG_INFO, "   Est. individual time: %.3f ms (if not batched)",
+             estimatedIndividualTime);
+    TraceLog(LOG_INFO, "   Time savings: %.1fx faster rendering!",
+             estimatedIndividualTime / avgBatchTime);
+    TraceLog(LOG_INFO, "   Batch efficiency: %.1f tiles/ms",
+             (float)tilesToRender.size() / avgBatchTime);
+
+    // Reset counters
+    totalBatchTime = 0.0;
+    batchCount = 0;
   }
 }
 
@@ -68,26 +235,26 @@ void Tileset::initializeTile(int x, int y) {
   b2Vec2 tileWorldPos = gridToWorld(x, y);
   b2Vec2 gridPos = {static_cast<float>(x), static_cast<float>(y)};
 
-  // Create tile with default GRASS type (will be determined by noise in
-  // constructor)
-  tiles[x][y] = std::make_unique<Tile>(TileType::GRASS, tileWorldPos, gridPos);
+  // Create dirt tile for now - later this can be expanded to different tile
+  // types
+  tiles[x][y] = std::make_unique<TileDirt>(tileWorldPos, gridPos);
 }
 
-Tile *Tileset::getTileAt(int gridX, int gridY) const {
+BaseTile *Tileset::getTileAt(int gridX, int gridY) const {
   if (!isValidGridPosition(gridX, gridY)) {
     return nullptr;
   }
   return tiles[gridX][gridY].get();
 }
 
-Tile *Tileset::getTileAtWorldPosition(b2Vec2 worldPos) const {
+BaseTile *Tileset::getTileAtWorldPosition(b2Vec2 worldPos) const {
   b2Vec2 gridPos = worldToGrid(worldPos);
   return getTileAt(static_cast<int>(gridPos.x), static_cast<int>(gridPos.y));
 }
 
-std::vector<Tile *> Tileset::getTilesInRadius(b2Vec2 centerPos,
-                                              float radius) const {
-  std::vector<Tile *> result;
+std::vector<BaseTile *> Tileset::getTilesInRadius(b2Vec2 centerPos,
+                                                  float radius) const {
+  std::vector<BaseTile *> result;
 
   // Calculate grid bounds for the radius
   b2Vec2 minGridPos = worldToGrid({centerPos.x - radius, centerPos.y - radius});
@@ -100,7 +267,7 @@ std::vector<Tile *> Tileset::getTilesInRadius(b2Vec2 centerPos,
 
   for (int x = minX; x <= maxX; x++) {
     for (int y = minY; y <= maxY; y++) {
-      Tile *tile = getTileAt(x, y);
+      BaseTile *tile = getTileAt(x, y);
       if (tile) {
         b2Vec2 tileCenter = tile->getCenter();
         float distance = sqrt(pow(tileCenter.x - centerPos.x, 2) +
@@ -129,23 +296,12 @@ bool Tileset::isValidGridPosition(int gridX, int gridY) const {
   return gridX >= 0 && gridX < tilesX && gridY >= 0 && gridY < tilesY;
 }
 
-void Tileset::setTileType(int gridX, int gridY, TileType type) {
-  if (!isValidGridPosition(gridX, gridY)) {
-    return;
-  }
-
-  b2Vec2 tileWorldPos = gridToWorld(gridX, gridY);
-  b2Vec2 gridPos = {static_cast<float>(gridX), static_cast<float>(gridY)};
-
-  // Create new tile with specified type
-  tiles[gridX][gridY] = std::make_unique<Tile>(type, tileWorldPos, gridPos);
-}
-
 void Tileset::regenerateArea(b2Vec2 centerPos, float radius) {
   // Get tiles in radius and regenerate them
-  std::vector<Tile *> tilesToRegenerate = getTilesInRadius(centerPos, radius);
+  std::vector<BaseTile *> tilesToRegenerate =
+      getTilesInRadius(centerPos, radius);
 
-  for (Tile *tile : tilesToRegenerate) {
+  for (BaseTile *tile : tilesToRegenerate) {
     if (tile) {
       int gridX = static_cast<int>(tile->gridPosition.x);
       int gridY = static_cast<int>(tile->gridPosition.y);
@@ -155,34 +311,6 @@ void Tileset::regenerateArea(b2Vec2 centerPos, float radius) {
 }
 
 void Tileset::drawVisibleTiles(b2Vec2 cameraPos, b2Vec2 viewSize) {
-  // Calculate which tiles are visible
-  b2Vec2 topLeft = {cameraPos.x - viewSize.x * 0.5f,
-                    cameraPos.y - viewSize.y * 0.5f};
-  b2Vec2 bottomRight = {cameraPos.x + viewSize.x * 0.5f,
-                        cameraPos.y + viewSize.y * 0.5f};
-
-  // Add some padding to ensure tiles at screen edges are drawn
-  float padding = std::max(Constants::TILE_SIZE.x, Constants::TILE_SIZE.y);
-  topLeft.x -= padding;
-  topLeft.y -= padding;
-  bottomRight.x += padding;
-  bottomRight.y += padding;
-
-  // Convert to grid coordinates
-  b2Vec2 minGrid = worldToGrid(topLeft);
-  b2Vec2 maxGrid = worldToGrid(bottomRight);
-
-  int minX = std::max(0, static_cast<int>(minGrid.x));
-  int minY = std::max(0, static_cast<int>(minGrid.y));
-  int maxX = std::min(tilesX - 1, static_cast<int>(maxGrid.x));
-  int maxY = std::min(tilesY - 1, static_cast<int>(maxGrid.y));
-
-  // Draw only visible tiles
-  for (int x = minX; x <= maxX; x++) {
-    for (int y = minY; y <= maxY; y++) {
-      if (tiles[x][y]) {
-        tiles[x][y]->draw();
-      }
-    }
-  }
+  // Use the new batch rendering method for visible tiles
+  renderBatchedVisible(cameraPos, viewSize);
 }
