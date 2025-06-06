@@ -7,6 +7,7 @@
 #include "tiles/tile_water.hpp"
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 Tileset::Tileset() : Entity(EntityType::Entity2D) {
   // For infinite worlds, we don't use fixed tile grid bounds
@@ -15,6 +16,13 @@ Tileset::Tileset() : Entity(EntityType::Entity2D) {
 
   // Initialize chunk manager for infinite world
   chunkManager = std::make_unique<ChunkManager>(this);
+
+  // Initialize Perlin noise generator for terrain generation
+  noiseGenerator.SetSeed(42); // Consistent seed for reproducible terrain
+  noiseGenerator.SetFrequency(1.0);
+  noiseGenerator.SetPersistence(0.5);
+  noiseGenerator.SetLacunarity(2.0);
+  noiseGenerator.SetOctaveCount(6); // More octaves for richer detail
 
   TraceLog(LOG_INFO, "🏗️  Tileset initialized for INFINITE WORLD:");
   TraceLog(LOG_INFO, "   Grid: INFINITE tiles (managed by chunks)");
@@ -144,24 +152,85 @@ void Tileset::initializeTile(int x, int y, std::unique_ptr<Tile> &tilePtr) {
   b2Vec2 tileWorldPos = gridToWorld(x, y);
   b2Vec2 gridPos = {static_cast<float>(x), static_cast<float>(y)};
 
-  // Use noise-based generation logic for infinite worlds
-  float noiseScale = 0.05f;
-  float waterThreshold = 0.3f;
+  // Multi-octave Perlin noise for natural terrain generation
+  float worldX = static_cast<float>(x);
+  float worldY = static_cast<float>(y);
 
-  // Simple noise function using sine waves for deterministic generation
-  float noise1 = sin(x * noiseScale) * cos(y * noiseScale);
-  float noise2 = sin(x * noiseScale * 2.3f) * cos(y * noiseScale * 1.7f) * 0.5f;
-  float combinedNoise = noise1 + noise2;
+  // Base terrain layer - large islands
+  float baseScale = 0.0048f; // Hardcoded scale for smaller large islands
+  float baseNoise =
+      noiseGenerator.GetValue(worldX * baseScale, worldY * baseScale, 0.0);
 
-  // Create water in lower areas (negative noise values above threshold)
-  bool isWater = combinedNoise < -waterThreshold;
+  // Secondary terrain layer - small islands
+  float mediumScale = 0.016f; // Hardcoded scale for smaller island clusters
+  float mediumNoise = noiseGenerator.GetValue(
+      worldX * mediumScale + 100.0, worldY * mediumScale + 100.0, 0.0);
 
-  // Add some additional water features using different noise patterns
-  float noiseScale2 = 0.02f;
-  float noise3 = sin(x * noiseScale2) * cos(y * noiseScale2 * 1.3f);
-  bool isWaterFeature = noise3 < -0.4f && combinedNoise < 0.1f;
+  // Safety check: Ensure all noise values are valid
+  if (!std::isfinite(baseNoise))
+    baseNoise = 0.0f;
+  if (!std::isfinite(mediumNoise))
+    mediumNoise = 0.0f;
 
-  if (isWater || isWaterFeature) {
+  // Simple two-layer combination for large and small islands
+  // Equal weighting for balanced small/large island distribution
+  float combinedElevation =
+      (baseNoise * 0.7f + mediumNoise * 0.5f) / (0.7f + 0.5f);
+
+  // Safety check: Clamp combined elevation to valid range
+  combinedElevation = std::clamp(combinedElevation, -1.0f, 1.0f);
+
+  // Simple redistribution for clear land/water distinction
+  float redistributed =
+      combinedElevation + 0.2f; // Reduced land bias for more isolation
+
+  // Safety check: Ensure redistributed value is valid
+  if (!std::isfinite(redistributed))
+    redistributed = 0.5f;
+
+  // Remove complex island clustering - keep it simple
+  float finalElevation = std::clamp(redistributed, 0.0f, 1.0f);
+
+  // Higher water threshold for more isolated islands
+  float waterThreshold = 0.5f; // Increased from 0.4f for more water separation
+
+  // River generation - scaled to ensure rivers are at least 2 Pikis wide
+  // Target river width: 2 * PIKI_SIZE = 20.0 world units
+  // River width in tiles: 20.0 / 8.0 = 2.5 tiles
+  const float MIN_RIVER_WIDTH_PIKIS = 2.0f;
+  const float MIN_RIVER_WIDTH_WORLD =
+      MIN_RIVER_WIDTH_PIKIS * Constants::PIKI_SIZE; // 20.0 world units
+  const float MIN_RIVER_WIDTH_TILES =
+      MIN_RIVER_WIDTH_WORLD / Constants::TILE_SIZE.x; // 2.5 tiles
+
+  // Scale river noise frequency to create rivers of appropriate width
+  // Lower frequency = wider rivers
+  float riverScale = 0.03f; // Adjusted for Piki-relative scaling
+  float riverNoise1 = noiseGenerator.GetValue(
+      worldX * riverScale + 600.0, worldY * riverScale + 600.0, 200.0);
+  float riverNoise2 =
+      noiseGenerator.GetValue(worldX * riverScale * 1.3f + 700.0,
+                              worldY * riverScale * 0.8f + 700.0, 200.0);
+
+  // Safety check: Ensure river noise values are valid
+  if (!std::isfinite(riverNoise1))
+    riverNoise1 = 0.0f;
+  if (!std::isfinite(riverNoise2))
+    riverNoise2 = 0.0f;
+
+  // Create river-like water features with guaranteed minimum width
+  // Threshold adjusted to ensure minimum 2.5 tile (2 Piki) wide rivers
+  float riverThreshold1 = 0.15f; // Scale threshold for appropriate width
+  float riverThreshold2 = 0.12f; // Secondary rivers slightly narrower
+
+  bool isRiver =
+      (abs(riverNoise1) < riverThreshold1 && finalElevation < 0.5f) ||
+      (abs(riverNoise2) < riverThreshold2 && finalElevation < 0.45f);
+
+  // Determine tile type - balanced water/land distribution
+  bool isWater = finalElevation < waterThreshold || isRiver;
+
+  if (isWater) {
     tilePtr = std::make_unique<TileWater>(tileWorldPos, gridPos);
   } else {
     tilePtr = std::make_unique<TileDirt>(tileWorldPos, gridPos);

@@ -3,6 +3,7 @@
 #include "box2d/box2d.h"
 #include "chunk_manager.hpp"
 #include "entity.hpp"
+#include "noise/noise.h"
 #include "raylib.h"
 #include "tiles/tile.hpp"
 #include <memory>
@@ -19,6 +20,9 @@ private:
 
   // Chunk-based tile management
   std::unique_ptr<ChunkManager> chunkManager;
+
+  // Perlin noise generator for terrain generation
+  noise::module::Perlin noiseGenerator;
 
 public:
   Tileset();

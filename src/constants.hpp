@@ -4,7 +4,7 @@
 
 namespace Constants {
 // Tileset constants
-inline constexpr b2Vec2 TILE_SIZE{16.0, 16.0};
+inline constexpr b2Vec2 TILE_SIZE{8.0, 8.0};
 
 // Family constants
 enum class Family { None, Piki, Aiko };
