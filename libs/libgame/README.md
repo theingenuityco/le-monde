@@ -5,16 +5,17 @@ A modern C++20 game development library that provides utilities and abstractions
 ## ✨ Features
 
 - **Raylib Integration**: Clean C++ wrapper around Raylib graphics library
-- **Camera System**: Advanced camera controls with zoom, pan, and coordinate transformations
-- **Input Management**: Simplified input handling for mouse, keyboard, and gamepad
-- **Resource Management**: Texture and asset loading with automatic cleanup
-- **Physics Integration**: Helper utilities for Box2D physics engine
+- **Entity System**: Flexible entity management system with support for both 2D and GUI entities
+- **Advanced Camera System**: Smooth camera controls with configurable zoom limits, target following, and coordinate transformations
+- **Physics Integration**: Built-in Box2D physics world management and coordinate system mapping
+- **Input Management**: Simplified input handling through Raylib integration
 - **Cross-Platform**: Works on Windows, macOS, and Linux
 
 ## 🛠️ Dependencies
 
 - **C++20** compatible compiler
-- **Raylib** (≥5.5) - Graphics and input handling
+- **Raylib** (≥4.5.0) - Graphics and input handling
+- **Box2D** - Physics engine
 - **CMake** (≥3.15) - Build system
 
 ## 🚀 Quick Start
@@ -26,26 +27,45 @@ A modern C++20 game development library that provides utilities and abstractions
 #include "camera.hpp"
 
 int main() {
+    // Get game instance
     Game& game = Game::getInstance();
     
-    // Initialize window
-    game.init(800, 600, "My Game");
+    // Physics world is automatically created
     
-    // Create camera
-    auto camera = std::make_unique<Camera>();
-    camera->setZoom(1.0f);
+    // The game camera is managed by the Game class
+    game.gameCamera->setZoom(1.0f);
     
     // Game loop
-    while (!game.shouldClose()) {
-        game.beginFrame();
-        
-        // Your game logic here
-        
-        game.endFrame();
-    }
+    game.start();  // This will run the main game loop
     
     return 0;
 }
+```
+
+### Adding Entities
+
+```cpp
+#include "entity.hpp"
+
+// Create a custom entity
+class MyEntity : public Entity {
+public:
+    MyEntity() : Entity(EntityType::Entity2D) {
+        // Initialize entity properties
+    }
+    
+    void update() override {
+        // Update logic
+    }
+    
+    void draw() override {
+        // Drawing logic
+    }
+};
+
+// Add entity to game
+auto entity = std::make_unique<MyEntity>();
+Game::getInstance().addEntity(std::move(entity));
 ```
 
 ### Integration with CMake
@@ -64,13 +84,39 @@ target_include_directories(your_target PUBLIC path/to/libgame/src)
 ```
 libgame/
 ├── src/
-│   ├── game.hpp/cpp          # Main game engine singleton
-│   ├── camera.hpp/cpp        # Camera system with transformations
-│   ├── coordinate.hpp        # World/screen coordinate conversions
-│   └── ...                   # Additional utilities
-├── LICENSE                   # MIT License
-└── README.md                 # This file
+│   ├── game.hpp/cpp        # Main game engine singleton
+│   ├── camera.hpp/cpp      # Camera system with smooth transitions
+│   ├── coordinate.hpp      # World/screen coordinate conversions
+│   ├── entity.hpp/cpp      # Base entity system
+│   └── ...                 # Additional utilities
+├── LICENSE                 # MIT License
+└── README.md              # This file
 ```
+
+## 🔑 Key Components
+
+### Game Class
+- Singleton pattern for global game state
+- Manages physics world and camera
+- Handles entity lifecycle and updates
+- Provides main game loop
+
+### GameCamera
+- Smooth camera transitions
+- Configurable zoom limits and speeds
+- Target following capability
+- Zoom inversion option
+
+### Entity System
+- Support for both 2D and GUI entities
+- Deferred entity removal
+- Automatic lifecycle management
+- Easy integration with physics system
+
+### Coordinate System
+- Seamless conversion between screen and world coordinates
+- Pixels Per Meter (PPM) scaling
+- Box2D physics world integration
 
 ## 🎯 Use Cases
 
