@@ -252,23 +252,18 @@ b2Vec2 TileChunk::getWorldSize() const {
 }
 
 // ChunkManager Implementation
-ChunkManager::ChunkManager(Tileset *tileset, b2Vec2 worldPos, b2Vec2 worldSz)
-    : parentTileset(tileset), worldPosition(worldPos), worldSize(worldSz),
-      lastCameraPos(worldPos), cameraVelocity({0, 0}),
+ChunkManager::ChunkManager(Tileset *tileset)
+    : parentTileset(tileset), lastCameraPos({0, 0}), cameraVelocity({0, 0}),
       hasPreviousCameraPos(false), framesSinceCleanup(0), totalRenderTime(0.0),
       renderCalls(0) {
 
-  // Calculate world boundaries in chunk coordinates
-  worldChunksX = static_cast<int>(
-      ceil(worldSize.x / (CHUNK_SIZE * Constants::TILE_SIZE.x)));
-  worldChunksY = static_cast<int>(
-      ceil(worldSize.y / (CHUNK_SIZE * Constants::TILE_SIZE.y)));
+  // For infinite worlds, we don't need to calculate bounds
+  worldChunksX = -1; // -1 indicates infinite world
+  worldChunksY = -1; // -1 indicates infinite world
 
-  TraceLog(LOG_INFO, "🧩 ChunkManager initialized:");
+  TraceLog(LOG_INFO, "🧩 ChunkManager initialized for INFINITE WORLD:");
   TraceLog(LOG_INFO, "   Chunk size: %dx%d tiles", CHUNK_SIZE, CHUNK_SIZE);
-  TraceLog(LOG_INFO, "   World chunks: %dx%d", worldChunksX, worldChunksY);
-  TraceLog(LOG_INFO, "   Total possible chunks: %d",
-           worldChunksX * worldChunksY);
+  TraceLog(LOG_INFO, "   World: INFINITE (no bounds)");
   TraceLog(LOG_INFO, "   Max active chunks: %d", MAX_ACTIVE_CHUNKS);
 }
 
@@ -464,7 +459,7 @@ void ChunkManager::loadChunksAroundPosition(b2Vec2 worldPos, float distance) {
              chunkRadius);
     TraceLog(LOG_INFO, "   Active chunks: %zu/%d", activeChunks.size(),
              MAX_ACTIVE_CHUNKS);
-    TraceLog(LOG_INFO, "   World chunks: %dx%d", worldChunksX, worldChunksY);
+    TraceLog(LOG_INFO, "   World: INFINITE (dynamically loaded)");
   }
 
   int chunksLoaded = 0;
@@ -650,10 +645,12 @@ Tile *ChunkManager::getTileAt(int gridX, int gridY) {
 }
 
 ChunkCoord ChunkManager::worldToChunkCoord(b2Vec2 worldPos) const {
-  int chunkX = static_cast<int>(floor((worldPos.x - worldPosition.x) /
-                                      (CHUNK_SIZE * Constants::TILE_SIZE.x)));
-  int chunkY = static_cast<int>(floor((worldPos.y - worldPosition.y) /
-                                      (CHUNK_SIZE * Constants::TILE_SIZE.y)));
+  // For infinite worlds, chunk coordinates are directly calculated from world
+  // position
+  int chunkX = static_cast<int>(
+      floor(worldPos.x / (CHUNK_SIZE * Constants::TILE_SIZE.x)));
+  int chunkY = static_cast<int>(
+      floor(worldPos.y / (CHUNK_SIZE * Constants::TILE_SIZE.y)));
 
   static int callCount = 0;
   callCount++;
@@ -661,14 +658,11 @@ ChunkCoord ChunkManager::worldToChunkCoord(b2Vec2 worldPos) const {
     TraceLog(LOG_INFO, "🔍 worldToChunkCoord #%d:", callCount);
     TraceLog(LOG_INFO, "   Input world pos: (%.2f, %.2f)", worldPos.x,
              worldPos.y);
-    TraceLog(LOG_INFO, "   World position: (%.2f, %.2f)", worldPosition.x,
-             worldPosition.y);
     TraceLog(LOG_INFO, "   Chunk size: %d, Tile size: (%.2f, %.2f)", CHUNK_SIZE,
              Constants::TILE_SIZE.x, Constants::TILE_SIZE.y);
-    TraceLog(LOG_INFO, "   Calculation: (%.2f - %.2f) / %.2f = %.2f",
-             worldPos.x, worldPosition.x, (CHUNK_SIZE * Constants::TILE_SIZE.x),
-             (worldPos.x - worldPosition.x) /
-                 (CHUNK_SIZE * Constants::TILE_SIZE.x));
+    TraceLog(LOG_INFO, "   Calculation: %.2f / %.2f = %.2f", worldPos.x,
+             (CHUNK_SIZE * Constants::TILE_SIZE.x),
+             worldPos.x / (CHUNK_SIZE * Constants::TILE_SIZE.x));
     TraceLog(LOG_INFO, "   Result chunk: (%d, %d)", chunkX, chunkY);
   }
 
@@ -676,8 +670,10 @@ ChunkCoord ChunkManager::worldToChunkCoord(b2Vec2 worldPos) const {
 }
 
 b2Vec2 ChunkManager::chunkCoordToWorld(ChunkCoord coord) const {
-  return {worldPosition.x + coord.x * CHUNK_SIZE * Constants::TILE_SIZE.x,
-          worldPosition.y + coord.y * CHUNK_SIZE * Constants::TILE_SIZE.y};
+  // For infinite worlds, world position is directly calculated from chunk
+  // coordinates
+  return {coord.x * CHUNK_SIZE * Constants::TILE_SIZE.x,
+          coord.y * CHUNK_SIZE * Constants::TILE_SIZE.y};
 }
 
 b2Vec2 ChunkManager::worldToLocalTileCoord(b2Vec2 worldPos,
@@ -688,8 +684,13 @@ b2Vec2 ChunkManager::worldToLocalTileCoord(b2Vec2 worldPos,
 }
 
 bool ChunkManager::isValidChunkCoord(ChunkCoord coord) const {
-  return coord.x >= 0 && coord.x < worldChunksX && coord.y >= 0 &&
-         coord.y < worldChunksY;
+  // For infinite worlds, all chunk coordinates are valid
+  // We rely on memory management (MAX_ACTIVE_CHUNKS) to limit loaded chunks
+  return true;
+
+  // Old bounded world logic:
+  // return coord.x >= 0 && coord.x < worldChunksX && coord.y >= 0 &&
+  //        coord.y < worldChunksY;
 }
 
 std::vector<Tile *> ChunkManager::getTilesInRadius(b2Vec2 centerPos,
@@ -765,10 +766,8 @@ void ChunkManager::logPerformanceStats() const {
   TraceLog(LOG_INFO, "   Memory efficiency: %d chunks vs %d individual tiles",
            getActiveChunkCount(),
            getActiveChunkCount() * CHUNK_SIZE * CHUNK_SIZE);
-  TraceLog(LOG_INFO, "   Chunk utilization: ~%.1f%% tiles loaded vs full world",
-           (float)(getActiveChunkCount() * CHUNK_SIZE * CHUNK_SIZE) /
-               (worldChunksX * worldChunksY * CHUNK_SIZE * CHUNK_SIZE) *
-               100.0f);
+  TraceLog(LOG_INFO,
+           "   World: INFINITE - chunks loaded dynamically as needed");
 }
 
 void ChunkManager::regenerateAllChunkTextures() {

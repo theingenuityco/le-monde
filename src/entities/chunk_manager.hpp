@@ -212,8 +212,7 @@ private:
       activeChunks;
   std::unordered_set<ChunkCoord, ChunkCoord::Hash> loadingChunks;
 
-  int worldChunksX, worldChunksY;
-  b2Vec2 worldPosition, worldSize;
+  int worldChunksX, worldChunksY; // -1 for infinite worlds
 
   b2Vec2 lastCameraPos;
   b2Vec2 cameraVelocity;
@@ -224,7 +223,7 @@ private:
   mutable int renderCalls;
 
 public:
-  ChunkManager(Tileset *tileset, b2Vec2 worldPos, b2Vec2 worldSz);
+  ChunkManager(Tileset *tileset);
   ~ChunkManager() = default;
 
   /// Update chunk system based on camera position and view

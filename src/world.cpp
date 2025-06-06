@@ -7,26 +7,7 @@
 #include "entities/wall.hpp"
 #include "genetic_algo.hpp"
 
-World::World(Game *game, b2Vec2 position, b2Vec2 size)
-    : game(game), position(position), size(size), tileset(nullptr) {}
-
-void World::createBounds() {
-  float thickness = 4.0f;
-
-  // Create walls
-  Wall wall1({position.x, position.y}, {thickness, size.y});
-  Wall wall2({position.x + thickness, position.y},
-             {size.x - (thickness * 2), thickness});
-  Wall wall3({position.x + size.x - thickness, position.y},
-             {thickness, size.y});
-  Wall wall4({position.x + thickness, position.y + size.y - thickness},
-             {size.x - (thickness * 2), thickness});
-
-  game->addEntity(std::make_unique<Wall>(wall1));
-  game->addEntity(std::make_unique<Wall>(wall2));
-  game->addEntity(std::make_unique<Wall>(wall3));
-  game->addEntity(std::make_unique<Wall>(wall4));
-}
+World::World(Game *game) : game(game), tileset(nullptr) {}
 
 void World::createBackground() {
   Background background;
@@ -34,15 +15,15 @@ void World::createBackground() {
 }
 
 void World::createTileset() {
-  auto tilesetEntity = std::make_unique<Tileset>(position, size);
+  auto tilesetEntity = std::make_unique<Tileset>();
   tileset = tilesetEntity.get(); // Store raw pointer for access
   game->addEntity(std::move(tilesetEntity));
 }
 
 void World::createInitialSpawner() {
   Spawner *spawner = new Spawner();
-  spawner->position =
-      (b2Vec2){position.x + size.x / 2, position.y + size.y / 2};
+  // For infinite worlds, spawn at origin (0,0)
+  spawner->position = (b2Vec2){0.0f, 0.0f};
   spawner->rotation = b2MakeRot(0);
   spawner->family = Constants::Family::Piki;
   game->addEntity(std::unique_ptr<Spawner>(spawner));

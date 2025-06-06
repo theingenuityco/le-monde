@@ -2,10 +2,8 @@
 #include "coordinate.hpp"
 #include "imgui.h"
 
-float GameCamera::MIN_ZOOM =
-    1.0f / Coordinate::PPM; // INCREASED from 0.5f - Prevent excessive zoom out
-                            // to reduce chunk loading
-float GameCamera::MAX_ZOOM = 10.0f / Coordinate::PPM; // 10x zoomed in from base
+float GameCamera::MIN_ZOOM = 0.5f / Coordinate::PPM;
+float GameCamera::MAX_ZOOM = 10.0f / Coordinate::PPM;
 
 GameCamera::GameCamera() {
   camera = {0};

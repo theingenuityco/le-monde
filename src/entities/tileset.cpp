@@ -8,20 +8,16 @@
 #include <algorithm>
 #include <cmath>
 
-Tileset::Tileset(b2Vec2 worldPos, b2Vec2 worldSz)
-    : Entity(EntityType::Entity2D), worldPosition(worldPos),
-      worldSize(worldSz) {
+Tileset::Tileset() : Entity(EntityType::Entity2D) {
+  // For infinite worlds, we don't use fixed tile grid bounds
+  tilesX = -1; // -1 indicates infinite world
+  tilesY = -1; // -1 indicates infinite world
 
-  tilesX = static_cast<int>(worldSize.x / Constants::TILE_SIZE.x);
-  tilesY = static_cast<int>(worldSize.y / Constants::TILE_SIZE.y);
+  // Initialize chunk manager for infinite world
+  chunkManager = std::make_unique<ChunkManager>(this);
 
-  // Initialize chunk manager
-  chunkManager = std::make_unique<ChunkManager>(this, worldPosition, worldSize);
-
-  TraceLog(LOG_INFO, "🏗️  Tileset initialized with chunk system: %dx%d grid",
-           tilesX, tilesY);
-  TraceLog(LOG_INFO, "   Total potential tiles: %d (managed by chunks)",
-           tilesX * tilesY);
+  TraceLog(LOG_INFO, "🏗️  Tileset initialized for INFINITE WORLD:");
+  TraceLog(LOG_INFO, "   Grid: INFINITE tiles (managed by chunks)");
   TraceLog(LOG_INFO, "   Chunk size: %dx%d tiles per chunk", CHUNK_SIZE,
            CHUNK_SIZE);
 }
@@ -68,10 +64,6 @@ void Tileset::update() {
       TraceLog(LOG_INFO, "   Zoom: %.6f", zoom);
       TraceLog(LOG_INFO, "   View size (world): (%.2f, %.2f)", viewSize.x,
                viewSize.y);
-      TraceLog(LOG_INFO, "   World position: (%.2f, %.2f)", worldPosition.x,
-               worldPosition.y);
-      TraceLog(LOG_INFO, "   World size: (%.2f, %.2f)", worldSize.x,
-               worldSize.y);
     }
 
     // Update chunk manager
@@ -128,17 +120,20 @@ std::vector<Tile *> Tileset::getTilesInRadius(b2Vec2 centerPos,
 }
 
 b2Vec2 Tileset::worldToGrid(b2Vec2 worldPos) const {
-  return {(worldPos.x - worldPosition.x) / Constants::TILE_SIZE.x,
-          (worldPos.y - worldPosition.y) / Constants::TILE_SIZE.y};
+  return {worldPos.x / Constants::TILE_SIZE.x,
+          worldPos.y / Constants::TILE_SIZE.y};
 }
 
 b2Vec2 Tileset::gridToWorld(int gridX, int gridY) const {
-  return {worldPosition.x + gridX * Constants::TILE_SIZE.x,
-          worldPosition.y + gridY * Constants::TILE_SIZE.y};
+  return {gridX * Constants::TILE_SIZE.x, gridY * Constants::TILE_SIZE.y};
 }
 
 bool Tileset::isValidGridPosition(int gridX, int gridY) const {
-  return gridX >= 0 && gridX < tilesX && gridY >= 0 && gridY < tilesY;
+  // For infinite worlds, all grid positions are valid
+  return true;
+
+  // Old bounded world logic:
+  // return gridX >= 0 && gridX < tilesX && gridY >= 0 && gridY < tilesY;
 }
 
 void Tileset::regenerateArea(b2Vec2 centerPos, float radius) {
@@ -149,7 +144,7 @@ void Tileset::initializeTile(int x, int y, std::unique_ptr<Tile> &tilePtr) {
   b2Vec2 tileWorldPos = gridToWorld(x, y);
   b2Vec2 gridPos = {static_cast<float>(x), static_cast<float>(y)};
 
-  // Use the same noise-based generation logic as before
+  // Use noise-based generation logic for infinite worlds
   float noiseScale = 0.05f;
   float waterThreshold = 0.3f;
 
@@ -161,16 +156,12 @@ void Tileset::initializeTile(int x, int y, std::unique_ptr<Tile> &tilePtr) {
   // Create water in lower areas (negative noise values above threshold)
   bool isWater = combinedNoise < -waterThreshold;
 
-  // Also create some water near the center of the world for guaranteed water
-  // features
-  float centerX = tilesX * 0.5f;
-  float centerY = tilesY * 0.5f;
-  float distanceFromCenter = sqrt(pow(x - centerX, 2) + pow(y - centerY, 2));
-  float centerWaterRadius = tilesX * 0.15f; // 15% of world size
-  bool isNearCenter =
-      distanceFromCenter < centerWaterRadius && combinedNoise < 0.1f;
+  // Add some additional water features using different noise patterns
+  float noiseScale2 = 0.02f;
+  float noise3 = sin(x * noiseScale2) * cos(y * noiseScale2 * 1.3f);
+  bool isWaterFeature = noise3 < -0.4f && combinedNoise < 0.1f;
 
-  if (isWater || isNearCenter) {
+  if (isWater || isWaterFeature) {
     tilePtr = std::make_unique<TileWater>(tileWorldPos, gridPos);
   } else {
     tilePtr = std::make_unique<TileDirt>(tileWorldPos, gridPos);

@@ -20,73 +20,121 @@ void Background::ready() {}
 void Background::update() {}
 
 void Background::drawBaseBackground() {
-  Vector2 screenPos = Coordinate::WorldToScreen(Constants::WORLD_POSITION);
-  Vector2 screenSize = Coordinate::WorldToScreen(Constants::WORLD_SIZE);
-
-  // Neutral dark background color
+  // For infinite worlds, fill the entire screen with background color
   Color backgroundColor = {40, 45, 50, 255}; // Dark blue-gray
-  DrawRectangle(screenPos.x, screenPos.y, screenSize.x, screenSize.y,
-                backgroundColor);
+  DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), backgroundColor);
 }
 
 void Background::drawPatterns() {
-  // Add static texture patterns with noise variations
+  // Get camera information for infinite world rendering
+  Game &game = Game::getInstance();
+  GameCamera *camera = game.gameCamera;
 
-  // 1. Background particles with noise-based positioning (reduced to 200 for
-  // better density)
-  Color backgroundParticles = {30, 35, 40, 180};
-  for (int i = 0; i < 200; i++) {
-    float baseX = Constants::WORLD_POSITION.x +
-                  (float)(i * 73 % (int)Constants::WORLD_SIZE.x);
-    float baseY = Constants::WORLD_POSITION.y +
-                  (float)(i * 97 % (int)Constants::WORLD_SIZE.y);
+  if (!camera)
+    return;
 
-    // Add noise-based offset
-    float noiseScale = 0.01f;
-    float noiseOffsetX =
-        noiseGenerator.GetValue(baseX * noiseScale, baseY * noiseScale, 0.0) *
-        20.0f;
-    float noiseOffsetY =
-        noiseGenerator.GetValue(baseX * noiseScale + 100.0,
-                                baseY * noiseScale + 100.0, 0.0) *
-        20.0f;
+  // Calculate camera world position and view area
+  Vector2 screenTarget = camera->camera.target;
+  float zoom = camera->camera.zoom;
 
-    float worldX = baseX + noiseOffsetX;
-    float worldY = baseY + noiseOffsetY;
-
-    // Noise-based size variation
-    float noiseSize = noiseGenerator.GetValue(baseX * noiseScale * 2.0,
-                                              baseY * noiseScale * 2.0, 50.0);
-    float worldRadius = 1.5f + (i % 4) + noiseSize * 2.0f;
-
-    Vector2 screenPoint = Coordinate::WorldToScreen({worldX, worldY});
-    float screenRadius = Coordinate::WorldToScreen(worldRadius);
-    DrawCircle(screenPoint.x, screenPoint.y, screenRadius, backgroundParticles);
+  // SAFETY: Prevent division by extremely small zoom values
+  const float MIN_SAFE_ZOOM = 0.0001f;
+  if (zoom < MIN_SAFE_ZOOM) {
+    zoom = MIN_SAFE_ZOOM;
   }
 
-  // 2. Horizontal streaks with noise-based wave distortion (reduced to 16)
+  // Convert screen coordinates to world coordinates
+  b2Vec2 cameraWorldPos = {
+      static_cast<float>((screenTarget.x) / Coordinate::PPM),
+      static_cast<float>((screenTarget.y) / Coordinate::PPM)};
+
+  // Calculate view size in world units based on screen size and zoom
+  b2Vec2 viewSize = {
+      static_cast<float>((GetScreenWidth() / zoom) / Coordinate::PPM),
+      static_cast<float>((GetScreenHeight() / zoom) / Coordinate::PPM)};
+
+  // Calculate visible world area
+  b2Vec2 worldMin = {cameraWorldPos.x - viewSize.x / 2,
+                     cameraWorldPos.y - viewSize.y / 2};
+  b2Vec2 worldMax = {cameraWorldPos.x + viewSize.x / 2,
+                     cameraWorldPos.y + viewSize.y / 2};
+
+  // Add some padding to ensure seamless coverage
+  float padding = 200.0f;
+  worldMin.x -= padding;
+  worldMin.y -= padding;
+  worldMax.x += padding;
+  worldMax.y += padding;
+
+  // 1. Background particles with noise-based positioning
+  Color backgroundParticles = {30, 35, 40, 180};
+  int particleSpacing = 50; // particles every 50 world units
+
+  for (int gridX = (int)(worldMin.x / particleSpacing);
+       gridX <= (int)(worldMax.x / particleSpacing); gridX++) {
+    for (int gridY = (int)(worldMin.y / particleSpacing);
+         gridY <= (int)(worldMax.y / particleSpacing); gridY++) {
+      float baseX = gridX * particleSpacing;
+      float baseY = gridY * particleSpacing;
+
+      // Add deterministic pseudo-random offset based on grid position
+      int seed = gridX * 73 + gridY * 97;
+      float offsetX = (seed % 40) - 20.0f;
+      float offsetY = ((seed / 40) % 40) - 20.0f;
+
+      float worldX = baseX + offsetX;
+      float worldY = baseY + offsetY;
+
+      // Add noise-based variation
+      float noiseScale = 0.01f;
+      float noiseOffsetX = noiseGenerator.GetValue(worldX * noiseScale,
+                                                   worldY * noiseScale, 0.0) *
+                           20.0f;
+      float noiseOffsetY =
+          noiseGenerator.GetValue(worldX * noiseScale + 100.0,
+                                  worldY * noiseScale + 100.0, 0.0) *
+          20.0f;
+
+      worldX += noiseOffsetX;
+      worldY += noiseOffsetY;
+
+      // Noise-based size variation
+      float noiseSize = noiseGenerator.GetValue(baseX * noiseScale * 2.0,
+                                                baseY * noiseScale * 2.0, 50.0);
+      float worldRadius = 1.5f + (seed % 4) + noiseSize * 2.0f;
+
+      Vector2 screenPoint = Coordinate::WorldToScreen({worldX, worldY});
+      float screenRadius = Coordinate::WorldToScreen(worldRadius);
+      DrawCircle(screenPoint.x, screenPoint.y, screenRadius,
+                 backgroundParticles);
+    }
+  }
+
+  // 2. Horizontal streaks with noise-based wave distortion
   Color midStreaks = {50, 55, 60, 120};
-  for (int i = 0; i < 16; i++) {
-    float baseY = Constants::WORLD_POSITION.y +
-                  (Constants::WORLD_SIZE.y / 16) * i + (i * 23 % 40);
-    float worldThickness = 3.0f + (i % 3);
+  int streakSpacing = 100; // streaks every 100 world units
+
+  for (int streakY = (int)(worldMin.y / streakSpacing);
+       streakY <= (int)(worldMax.y / streakSpacing); streakY++) {
+    float baseY = streakY * streakSpacing;
+    float worldThickness = 3.0f + (streakY % 3);
 
     // Create wavy lines using noise
     int segments = 20;
+    float segmentWidth = (worldMax.x - worldMin.x) / segments;
+
     for (int seg = 0; seg < segments; seg++) {
-      float segmentStart = Constants::WORLD_POSITION.x +
-                           (Constants::WORLD_SIZE.x / segments) * seg;
-      float segmentEnd = Constants::WORLD_POSITION.x +
-                         (Constants::WORLD_SIZE.x / segments) * (seg + 1);
+      float segmentStart = worldMin.x + segmentWidth * seg;
+      float segmentEnd = worldMin.x + segmentWidth * (seg + 1);
 
       float noiseScale = 0.005f;
       float waveOffset1 =
           noiseGenerator.GetValue(segmentStart * noiseScale, baseY * noiseScale,
-                                  i * 10.0) *
+                                  streakY * 10.0) *
           15.0f;
       float waveOffset2 =
           noiseGenerator.GetValue(segmentEnd * noiseScale, baseY * noiseScale,
-                                  i * 10.0) *
+                                  streakY * 10.0) *
           15.0f;
 
       Vector2 startScreen =
@@ -98,142 +146,192 @@ void Background::drawPatterns() {
     }
   }
 
-  // 3. Larger circular elements with noise-based clustering (reduced to 24)
+  // 3. Larger circular elements with noise-based clustering
   Color foregroundLight = {60, 65, 70, 100};
   Color foregroundDark = {35, 40, 45, 100};
+  int clusterSpacing = 150; // clusters every 150 world units
 
-  for (int i = 0; i < 24; i++) {
-    float baseX = Constants::WORLD_POSITION.x +
-                  (float)(i * 127 % (int)Constants::WORLD_SIZE.x);
-    float baseY = Constants::WORLD_POSITION.y +
-                  (float)(i * 83 % (int)Constants::WORLD_SIZE.y);
+  for (int gridX = (int)(worldMin.x / clusterSpacing);
+       gridX <= (int)(worldMax.x / clusterSpacing); gridX++) {
+    for (int gridY = (int)(worldMin.y / clusterSpacing);
+         gridY <= (int)(worldMax.y / clusterSpacing); gridY++) {
+      float baseX = gridX * clusterSpacing;
+      float baseY = gridY * clusterSpacing;
 
-    // Use noise to create clustering effect
-    float noiseScale = 0.008f;
-    float clusterNoise =
-        noiseGenerator.GetValue(baseX * noiseScale, baseY * noiseScale, 200.0);
+      // Use noise to create clustering effect
+      float noiseScale = 0.008f;
+      float clusterNoise = noiseGenerator.GetValue(baseX * noiseScale,
+                                                   baseY * noiseScale, 200.0);
 
-    // Only draw if noise value is above threshold (creates clusters)
-    if (clusterNoise > -0.3f) {
-      float worldX = baseX + clusterNoise * 30.0f;
-      float worldY =
-          baseY + noiseGenerator.GetValue(baseX * noiseScale + 300.0,
-                                          baseY * noiseScale + 300.0, 200.0) *
-                      30.0f;
-      float worldRadius = 30.0f + (i % 20) + clusterNoise * 10.0f;
+      // Only draw if noise value is above threshold (creates clusters)
+      if (clusterNoise > -0.3f) {
+        float worldX = baseX + clusterNoise * 30.0f;
+        float worldY =
+            baseY + noiseGenerator.GetValue(baseX * noiseScale + 300.0,
+                                            baseY * noiseScale + 300.0, 200.0) *
+                        30.0f;
+        float worldRadius =
+            30.0f + ((gridX + gridY) % 20) + clusterNoise * 10.0f;
 
-      Vector2 screenPoint = Coordinate::WorldToScreen({worldX, worldY});
-      float screenRadius = Coordinate::WorldToScreen(worldRadius);
-      Color elementColor =
-          (clusterNoise > 0.0f) ? foregroundLight : foregroundDark;
-      DrawCircle(screenPoint.x, screenPoint.y, screenRadius, elementColor);
+        Vector2 screenPoint = Coordinate::WorldToScreen({worldX, worldY});
+        float screenRadius = Coordinate::WorldToScreen(worldRadius);
+        Color elementColor =
+            (clusterNoise > 0.0f) ? foregroundLight : foregroundDark;
+        DrawCircle(screenPoint.x, screenPoint.y, screenRadius, elementColor);
+      }
     }
   }
 
-  // 4. Small surface details with density variation (reduced to 80)
+  // 4. Small surface details with density variation
   Color surfaceDetails = {70, 75, 80, 80};
-  for (int i = 0; i < 80; i++) {
-    float baseX = Constants::WORLD_POSITION.x +
-                  (float)(i * 151 % (int)Constants::WORLD_SIZE.x);
-    float baseY = Constants::WORLD_POSITION.y +
-                  (float)(i * 113 % (int)Constants::WORLD_SIZE.y);
+  int detailSpacing = 80; // details every 80 world units
 
-    // Use noise for density - only draw some details
-    float densityNoise =
-        noiseGenerator.GetValue(baseX * 0.02f, baseY * 0.02f, 400.0);
-    if (densityNoise > 0.2f) {
-      float worldX = baseX + densityNoise * 15.0f;
-      float worldY =
-          baseY + noiseGenerator.GetValue(baseX * 0.02f + 500.0,
-                                          baseY * 0.02f + 500.0, 400.0) *
-                      15.0f;
-      float worldRadius = 3.0f + (i % 6) + densityNoise * 3.0f;
+  for (int gridX = (int)(worldMin.x / detailSpacing);
+       gridX <= (int)(worldMax.x / detailSpacing); gridX++) {
+    for (int gridY = (int)(worldMin.y / detailSpacing);
+         gridY <= (int)(worldMax.y / detailSpacing); gridY++) {
+      float baseX = gridX * detailSpacing;
+      float baseY = gridY * detailSpacing;
 
-      Vector2 screenPoint = Coordinate::WorldToScreen({worldX, worldY});
-      float screenRadius = Coordinate::WorldToScreen(worldRadius);
-      DrawCircle(screenPoint.x, screenPoint.y, screenRadius, surfaceDetails);
+      // Use noise for density - only draw some details
+      float densityNoise =
+          noiseGenerator.GetValue(baseX * 0.02f, baseY * 0.02f, 400.0);
+      if (densityNoise > 0.2f) {
+        float worldX = baseX + densityNoise * 15.0f;
+        float worldY =
+            baseY + noiseGenerator.GetValue(baseX * 0.02f + 500.0,
+                                            baseY * 0.02f + 500.0, 400.0) *
+                        15.0f;
+        float worldRadius = 3.0f + ((gridX + gridY) % 6) + densityNoise * 3.0f;
+
+        Vector2 screenPoint = Coordinate::WorldToScreen({worldX, worldY});
+        float screenRadius = Coordinate::WorldToScreen(worldRadius);
+        DrawCircle(screenPoint.x, screenPoint.y, screenRadius, surfaceDetails);
+      }
     }
   }
 
-  // 5. Large terrain features for distant exploration (reduced to 12)
+  // 5. Large terrain features for distant exploration
   Color terrainFeatures = {25, 30, 35, 150};
-  for (int i = 0; i < 12; i++) {
-    float baseX = Constants::WORLD_POSITION.x +
-                  (float)(i * 311 % (int)Constants::WORLD_SIZE.x);
-    float baseY = Constants::WORLD_POSITION.y +
-                  (float)(i * 197 % (int)Constants::WORLD_SIZE.y);
+  int terrainSpacing = 300; // terrain features every 300 world units
 
-    // Large-scale terrain noise
-    float terrainNoise =
-        noiseGenerator.GetValue(baseX * 0.003f, baseY * 0.003f, 600.0);
-    if (terrainNoise > -0.1f) {
-      float worldX = baseX + terrainNoise * 100.0f;
-      float worldY =
-          baseY + noiseGenerator.GetValue(baseX * 0.003f + 700.0,
-                                          baseY * 0.003f + 700.0, 600.0) *
-                      100.0f;
-      float worldRadius = 80.0f + (i % 40) + terrainNoise * 50.0f;
+  for (int gridX = (int)(worldMin.x / terrainSpacing);
+       gridX <= (int)(worldMax.x / terrainSpacing); gridX++) {
+    for (int gridY = (int)(worldMin.y / terrainSpacing);
+         gridY <= (int)(worldMax.y / terrainSpacing); gridY++) {
+      float baseX = gridX * terrainSpacing;
+      float baseY = gridY * terrainSpacing;
 
-      Vector2 screenPoint = Coordinate::WorldToScreen({worldX, worldY});
-      float screenRadius = Coordinate::WorldToScreen(worldRadius);
-      DrawCircle(screenPoint.x, screenPoint.y, screenRadius, terrainFeatures);
+      // Large-scale terrain noise
+      float terrainNoise =
+          noiseGenerator.GetValue(baseX * 0.003f, baseY * 0.003f, 600.0);
+      if (terrainNoise > -0.1f) {
+        float worldX = baseX + terrainNoise * 100.0f;
+        float worldY =
+            baseY + noiseGenerator.GetValue(baseX * 0.003f + 700.0,
+                                            baseY * 0.003f + 700.0, 600.0) *
+                        100.0f;
+        float worldRadius =
+            80.0f + ((gridX + gridY) % 40) + terrainNoise * 50.0f;
+
+        Vector2 screenPoint = Coordinate::WorldToScreen({worldX, worldY});
+        float screenRadius = Coordinate::WorldToScreen(worldRadius);
+        DrawCircle(screenPoint.x, screenPoint.y, screenRadius, terrainFeatures);
+      }
     }
   }
 
-  // 6. Distant atmospheric elements (reduced to 40)
+  // 6. Distant atmospheric elements
   Color atmosphericElements = {55, 60, 65, 60};
-  for (int i = 0; i < 40; i++) {
-    float baseX = Constants::WORLD_POSITION.x +
-                  (float)(i * 223 % (int)Constants::WORLD_SIZE.x);
-    float baseY = Constants::WORLD_POSITION.y +
-                  (float)(i * 179 % (int)Constants::WORLD_SIZE.y);
+  int atmosphericSpacing = 120; // atmospheric elements every 120 world units
 
-    // Atmospheric density variation
-    float atmosphericNoise =
-        noiseGenerator.GetValue(baseX * 0.006f, baseY * 0.006f, 800.0);
-    if (atmosphericNoise > 0.1f) {
-      float worldX = baseX + atmosphericNoise * 60.0f;
-      float worldY =
-          baseY + noiseGenerator.GetValue(baseX * 0.006f + 900.0,
-                                          baseY * 0.006f + 900.0, 800.0) *
-                      60.0f;
-      float worldRadius = 15.0f + (i % 12) + atmosphericNoise * 8.0f;
+  for (int gridX = (int)(worldMin.x / atmosphericSpacing);
+       gridX <= (int)(worldMax.x / atmosphericSpacing); gridX++) {
+    for (int gridY = (int)(worldMin.y / atmosphericSpacing);
+         gridY <= (int)(worldMax.y / atmosphericSpacing); gridY++) {
+      float baseX = gridX * atmosphericSpacing;
+      float baseY = gridY * atmosphericSpacing;
 
-      Vector2 screenPoint = Coordinate::WorldToScreen({worldX, worldY});
-      float screenRadius = Coordinate::WorldToScreen(worldRadius);
-      DrawCircle(screenPoint.x, screenPoint.y, screenRadius,
-                 atmosphericElements);
+      // Atmospheric density variation
+      float atmosphericNoise =
+          noiseGenerator.GetValue(baseX * 0.006f, baseY * 0.006f, 800.0);
+      if (atmosphericNoise > 0.1f) {
+        float worldX = baseX + atmosphericNoise * 60.0f;
+        float worldY =
+            baseY + noiseGenerator.GetValue(baseX * 0.006f + 900.0,
+                                            baseY * 0.006f + 900.0, 800.0) *
+                        60.0f;
+        float worldRadius =
+            15.0f + ((gridX + gridY) % 12) + atmosphericNoise * 8.0f;
+
+        Vector2 screenPoint = Coordinate::WorldToScreen({worldX, worldY});
+        float screenRadius = Coordinate::WorldToScreen(worldRadius);
+        DrawCircle(screenPoint.x, screenPoint.y, screenRadius,
+                   atmosphericElements);
+      }
     }
   }
 }
 
 void Background::drawDebugGrid() {
-  Vector2 screenPos = Coordinate::WorldToScreen(Constants::WORLD_POSITION);
-  Vector2 screenSize = Coordinate::WorldToScreen(Constants::WORLD_SIZE);
+  // Get camera information for infinite world grid
+  Game &game = Game::getInstance();
+  GameCamera *camera = game.gameCamera;
 
-  // Draw custom thick grid lines (debug)
-  float gridSpacing =
-      Coordinate::WorldToScreen(100.0f); // 100 world units spacing
+  if (!camera)
+    return;
 
-  // Fixed line thickness
+  // Calculate camera world position and view area
+  Vector2 screenTarget = camera->camera.target;
+  float zoom = camera->camera.zoom;
+
+  // SAFETY: Prevent division by extremely small zoom values
+  const float MIN_SAFE_ZOOM = 0.0001f;
+  if (zoom < MIN_SAFE_ZOOM) {
+    zoom = MIN_SAFE_ZOOM;
+  }
+
+  // Convert screen coordinates to world coordinates
+  b2Vec2 cameraWorldPos = {
+      static_cast<float>((screenTarget.x) / Coordinate::PPM),
+      static_cast<float>((screenTarget.y) / Coordinate::PPM)};
+
+  // Calculate view size in world units
+  b2Vec2 viewSize = {
+      static_cast<float>((GetScreenWidth() / zoom) / Coordinate::PPM),
+      static_cast<float>((GetScreenHeight() / zoom) / Coordinate::PPM)};
+
+  // Calculate visible world area
+  b2Vec2 worldMin = {cameraWorldPos.x - viewSize.x / 2,
+                     cameraWorldPos.y - viewSize.y / 2};
+  b2Vec2 worldMax = {cameraWorldPos.x + viewSize.x / 2,
+                     cameraWorldPos.y + viewSize.y / 2};
+
+  // Draw grid lines every 100 world units
+  float gridSpacing = 100.0f;
   float lineThickness = Coordinate::PPM * 0.5f;
-
   Color gridColor = LIGHTGRAY;
 
-  // Get screen bounds
-  float startX = screenPos.x;
-  float endX = screenPos.x + screenSize.x;
-  float startY = screenPos.y;
-  float endY = screenPos.y + screenSize.y;
-
   // Draw vertical lines
-  for (float x = startX; x <= endX; x += gridSpacing) {
-    DrawLineEx({x, startY}, {x, endY}, lineThickness, gridColor);
+  int startGridX = (int)(worldMin.x / gridSpacing) - 1;
+  int endGridX = (int)(worldMax.x / gridSpacing) + 1;
+
+  for (int gridX = startGridX; gridX <= endGridX; gridX++) {
+    float worldX = gridX * gridSpacing;
+    Vector2 startScreen = Coordinate::WorldToScreen({worldX, worldMin.y});
+    Vector2 endScreen = Coordinate::WorldToScreen({worldX, worldMax.y});
+    DrawLineEx(startScreen, endScreen, lineThickness, gridColor);
   }
 
   // Draw horizontal lines
-  for (float y = startY; y <= endY; y += gridSpacing) {
-    DrawLineEx({startX, y}, {endX, y}, lineThickness, gridColor);
+  int startGridY = (int)(worldMin.y / gridSpacing) - 1;
+  int endGridY = (int)(worldMax.y / gridSpacing) + 1;
+
+  for (int gridY = startGridY; gridY <= endGridY; gridY++) {
+    float worldY = gridY * gridSpacing;
+    Vector2 startScreen = Coordinate::WorldToScreen({worldMin.x, worldY});
+    Vector2 endScreen = Coordinate::WorldToScreen({worldMax.x, worldY});
+    DrawLineEx(startScreen, endScreen, lineThickness, gridColor);
   }
 }
 
