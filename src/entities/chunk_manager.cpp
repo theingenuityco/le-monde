@@ -30,20 +30,19 @@ void TileChunk::generateTiles(Tileset *tileset) {
   if (isGenerated)
     return;
 
+  // Generate tiles using tileset's world grid coordinates
   for (int localX = 0; localX < CHUNK_SIZE; localX++) {
     for (int localY = 0; localY < CHUNK_SIZE; localY++) {
-      // Calculate world grid position
       int worldGridX = coord.x * CHUNK_SIZE + localX;
       int worldGridY = coord.y * CHUNK_SIZE + localY;
 
-      // Use tileset's tile initialization method for consistency
       tileset->initializeTile(worldGridX, worldGridY, tiles[localX][localY]);
     }
   }
 
   isGenerated = true;
   isDirty = true;
-  needsTextureUpdate = true; // Mark that we need to generate chunk texture
+  needsTextureUpdate = true;
   lastAccessTime = GetTime();
 }
 
@@ -52,39 +51,34 @@ void TileChunk::generateChunkTexture() {
     return;
   }
 
-  // Use a reasonable texture size instead of full PPM resolution
-  // Each tile gets a fixed pixel size in the chunk texture for efficiency
-  constexpr int TILE_TEXTURE_SIZE =
-      64; // 64x64 pixels per tile in chunk texture
+  // Use fixed pixel size per tile for chunk texture optimization
+  constexpr int TILE_TEXTURE_SIZE = 64;
   int chunkPixelWidth = CHUNK_SIZE * TILE_TEXTURE_SIZE;
   int chunkPixelHeight = CHUNK_SIZE * TILE_TEXTURE_SIZE;
 
   TraceLog(LOG_INFO, "🎨 Creating chunk texture (%d, %d) - %dx%d pixels",
            coord.x, coord.y, chunkPixelWidth, chunkPixelHeight);
 
-  // Create image directly instead of using render texture to avoid issues
   Image chunkImage = GenImageColor(chunkPixelWidth, chunkPixelHeight, BLANK);
 
   int tilesDrawn = 0;
 
-  // Draw all tiles to the image
+  // Render all tiles to the chunk texture
   for (int x = 0; x < CHUNK_SIZE; x++) {
     for (int y = 0; y < CHUNK_SIZE; y++) {
       if (tiles[x][y]) {
         Color tileColor;
 
-        // Determine tile type and get color - skip water tiles entirely
+        // Determine tile color based on type (skip water tiles for performance)
         if (auto dirtTile = dynamic_cast<TileDirt *>(tiles[x][y].get())) {
-          tileColor = {139, 69, 19, 255}; // Brown for dirt
+          tileColor = {139, 69, 19, 255};
         } else if (auto waterTile =
                        dynamic_cast<TileWater *>(tiles[x][y].get())) {
-          // Skip water tiles - don't render them in chunk texture
-          continue;
+          continue; // Skip water tiles
         } else {
-          continue; // Skip unknown tile types
+          continue;
         }
 
-        // Draw rectangle for this tile
         Rectangle tileRect = {
             (float)(x * TILE_TEXTURE_SIZE), (float)(y * TILE_TEXTURE_SIZE),
             (float)TILE_TEXTURE_SIZE, (float)TILE_TEXTURE_SIZE};
@@ -95,12 +89,11 @@ void TileChunk::generateChunkTexture() {
     }
   }
 
-  // Unload old chunk texture if it exists
+  // Replace old texture
   if (hasChunkTexture && chunkTexture.id != 0) {
     UnloadTexture(chunkTexture);
   }
 
-  // Convert image to texture
   chunkTexture = LoadTextureFromImage(chunkImage);
   UnloadImage(chunkImage);
 
@@ -125,7 +118,7 @@ void TileChunk::renderOptimized() {
   }
 
   if (!hasChunkTexture || chunkTexture.id == 0) {
-    // Fallback to original rendering if texture generation failed
+    // Fallback to individual tile rendering
     TraceLog(LOG_WARNING,
              "🎨 Chunk texture failed for (%d, %d), using fallback rendering",
              coord.x, coord.y);
@@ -133,13 +126,12 @@ void TileChunk::renderOptimized() {
     return;
   }
 
-  // Convert world coordinates to screen coordinates for rendering
+  // Draw single chunk texture (1 draw call vs 256+ individual tiles)
   Vector2 screenPos = Coordinate::WorldToScreen(worldPosition);
   Vector2 screenSize = {
       CHUNK_SIZE * Coordinate::WorldToScreen(Constants::TILE_SIZE).x,
       CHUNK_SIZE * Coordinate::WorldToScreen(Constants::TILE_SIZE).y};
 
-  // Use normal source rectangle without flipping for now
   Rectangle sourceRec = {0, 0, (float)chunkTexture.width,
                          (float)chunkTexture.height};
   Rectangle destRec = {screenPos.x, screenPos.y, screenSize.x, screenSize.y};
@@ -173,7 +165,7 @@ void TileChunk::render() {
   if (!isGenerated)
     return;
 
-  // Group tiles by texture for batch rendering - skip water tiles
+  // Group tiles by texture for batched rendering
   std::unordered_map<std::string, std::vector<Tile *>> tilesByTexture;
 
   int totalTiles = 0;
@@ -182,16 +174,13 @@ void TileChunk::render() {
       if (tiles[x][y]) {
         std::string textureKey;
 
-        // Use dynamic_cast to determine tile type and get texture key - skip
-        // water tiles
+        // Determine texture key (skip water tiles for performance)
         if (auto dirtTile = dynamic_cast<TileDirt *>(tiles[x][y].get())) {
           textureKey = TileDirt::TEXTURE_KEY;
         } else if (auto waterTile =
                        dynamic_cast<TileWater *>(tiles[x][y].get())) {
-          // Skip water tiles - don't render them in fallback rendering either
-          continue;
+          continue; // Skip water tiles
         } else {
-          // Skip unknown tile types
           continue;
         }
 
@@ -201,7 +190,7 @@ void TileChunk::render() {
     }
   }
 
-  // Debug logging for first few renders
+  // Debug logging for initial renders
   static int renderCount = 0;
   renderCount++;
   if (renderCount <= 3) {
@@ -210,7 +199,6 @@ void TileChunk::render() {
     TraceLog(LOG_INFO, "   Total tiles: %d", totalTiles);
     TraceLog(LOG_INFO, "   Texture groups: %zu", tilesByTexture.size());
     if (totalTiles > 0) {
-      // Log first tile position as example
       if (!tilesByTexture.empty() && !tilesByTexture.begin()->second.empty()) {
         Tile *firstTile = tilesByTexture.begin()->second[0];
         TraceLog(LOG_INFO, "   First tile world pos: (%.2f, %.2f)",
@@ -219,7 +207,7 @@ void TileChunk::render() {
     }
   }
 
-  // Render each texture batch
+  // Render tiles grouped by texture
   auto &textureManager = TextureManager::getInstance();
 
   for (const auto &[textureKey, tilesToRender] : tilesByTexture) {
@@ -232,7 +220,6 @@ void TileChunk::render() {
     Vector2 origin = {0, 0};
 
     for (Tile *tile : tilesToRender) {
-      // Convert world coordinates to screen coordinates for rendering
       Vector2 screenPos = Coordinate::WorldToScreen(tile->worldPosition);
       Vector2 screenSize = Coordinate::WorldToScreen(Constants::TILE_SIZE);
 
@@ -271,7 +258,7 @@ ChunkManager::ChunkManager(Tileset *tileset, b2Vec2 worldPos, b2Vec2 worldSz)
       hasPreviousCameraPos(false), framesSinceCleanup(0), totalRenderTime(0.0),
       renderCalls(0) {
 
-  // Calculate world size in chunks
+  // Calculate world boundaries in chunk coordinates
   worldChunksX = static_cast<int>(
       ceil(worldSize.x / (CHUNK_SIZE * Constants::TILE_SIZE.x)));
   worldChunksY = static_cast<int>(
@@ -295,26 +282,22 @@ void ChunkManager::update(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom) {
   }
   lastCameraPos = cameraPos;
 
-  // Load chunks around camera position with reasonable limits
-  // FIX: Improve distance calculation for large chunks
+  // Calculate dynamic loading distance based on view and zoom
   float baseDistance =
       CHUNK_LOAD_DISTANCE * std::max(viewSize.x, viewSize.y) / zoom;
 
-  // Ensure minimum distance based on chunk size to prevent missing adjacent
-  // chunks
+  // Ensure minimum distance to prevent missing adjacent chunks
   float chunkWorldSize = CHUNK_SIZE * Constants::TILE_SIZE.x;
-  float minDistance =
-      chunkWorldSize * 1.5f; // At least 1.5 chunks in each direction
+  float minDistance = chunkWorldSize * 1.5f;
   baseDistance = std::max(baseDistance, minDistance);
 
-  // Clamp the load distance to prevent loading too many chunks
-  float maxLoadDistance = 1200.0f; // INCREASED from 800.0f for better coverage
-                                   // during camera movement
+  // Cap maximum loading distance for performance
+  float maxLoadDistance = 1200.0f;
   float loadDistance = std::min(baseDistance, maxLoadDistance);
 
   static int updateCount = 0;
   updateCount++;
-  if (updateCount <= 3) { // Log first 3 updates only
+  if (updateCount <= 3) {
     TraceLog(LOG_INFO, "🧩 ChunkManager update #%d:", updateCount);
     TraceLog(LOG_INFO, "   Camera: (%.2f, %.2f)", cameraPos.x, cameraPos.y);
     TraceLog(LOG_INFO, "   View size: (%.2f, %.2f)", viewSize.x, viewSize.y);
@@ -327,22 +310,20 @@ void ChunkManager::update(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom) {
     }
   }
 
-  // Standard chunk loading around current position
+  // Load chunks around current camera position
   loadChunksAroundPosition(cameraPos, loadDistance);
 
-  // Predictive loading: if camera is moving, load chunks ahead in movement
-  // direction
+  // Predictive loading: load chunks ahead of camera movement
   float movementMagnitude = sqrt(cameraVelocity.x * cameraVelocity.x +
                                  cameraVelocity.y * cameraVelocity.y);
-  if (movementMagnitude > 1.0f) { // Only predict if moving significantly
-    // Calculate prediction position (where camera will be in a few frames)
-    float predictionMultiplier = 3.0f; // Look 3 frames ahead
+  if (movementMagnitude > 1.0f) {
+    // Predict where camera will be in a few frames
+    float predictionMultiplier = 3.0f;
     b2Vec2 predictedPos = {
         cameraPos.x + cameraVelocity.x * predictionMultiplier,
         cameraPos.y + cameraVelocity.y * predictionMultiplier};
 
-    // Load chunks around predicted position with smaller radius
-    float predictiveDistance = loadDistance * 0.5f; // Half the normal distance
+    float predictiveDistance = loadDistance * 0.5f;
     loadChunksAroundPosition(predictedPos, predictiveDistance);
 
     if (updateCount <= 3) {
@@ -352,19 +333,17 @@ void ChunkManager::update(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom) {
     }
   }
 
-  // Update active chunks
+  // Update all active chunks
   for (auto &[coord, chunk] : activeChunks) {
     chunk->update();
   }
 
-  // Periodic cleanup
+  // Periodic cleanup to manage memory usage
   framesSinceCleanup++;
-  if (framesSinceCleanup >=
-      180) { // REDUCED from 300 - Every 3 seconds at 60fps
-    float unloadDistance = std::min(
-        CHUNK_UNLOAD_DISTANCE * std::max(viewSize.x, viewSize.y) / zoom,
-        maxLoadDistance *
-            2.0f); // Unload distance should be larger than load distance
+  if (framesSinceCleanup >= 180) {
+    float unloadDistance = std::min(CHUNK_UNLOAD_DISTANCE *
+                                        std::max(viewSize.x, viewSize.y) / zoom,
+                                    maxLoadDistance * 2.0f);
     unloadDistantChunks(cameraPos, unloadDistance);
     cleanupOldChunks();
     framesSinceCleanup = 0;
@@ -374,33 +353,25 @@ void ChunkManager::update(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom) {
 void ChunkManager::render(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom) {
   double renderStartTime = GetTime();
   int chunksRendered = 0;
-  int totalDrawCalls = 0; // Track draw calls for performance analysis
+  int totalDrawCalls = 0;
 
-  // Calculate visible chunk bounds - USE SAME CALCULATION AS LOADING
+  // Calculate visible chunk area using same logic as loading
   ChunkCoord cameraChunk = worldToChunkCoord(cameraPos);
 
-  // Use the same distance calculation as loading to ensure consistency
-  // FIX: Improve distance calculation for large chunks
   float baseDistance =
       CHUNK_LOAD_DISTANCE * std::max(viewSize.x, viewSize.y) / zoom;
 
-  // Ensure minimum distance based on chunk size to prevent missing adjacent
-  // chunks
   float chunkWorldSize = CHUNK_SIZE * Constants::TILE_SIZE.x;
-  float minDistance =
-      chunkWorldSize * 1.5f; // At least 1.5 chunks in each direction
+  float minDistance = chunkWorldSize * 1.5f;
   baseDistance = std::max(baseDistance, minDistance);
 
-  float maxLoadDistance =
-      1200.0f; // Same limit as loading - INCREASED for better coverage
+  float maxLoadDistance = 1200.0f;
   float renderDistance = std::min(baseDistance, maxLoadDistance);
 
-  // FIX: For large chunk sizes, ensure we have adequate render radius
-  // Add extra buffer for large chunks to prevent missing visible chunks
-  int renderRadius = static_cast<int>(ceil(renderDistance / chunkWorldSize)) +
-                     2; // Increased from +1 to +2
+  // Calculate render radius in chunks with safety buffer
+  int renderRadius =
+      static_cast<int>(ceil(renderDistance / chunkWorldSize)) + 2;
 
-  // Additional safety: ensure minimum render radius based on view size
   int minRenderRadius = static_cast<int>(ceil(std::max(viewSize.x, viewSize.y) /
                                               chunkWorldSize)) +
                         1;
@@ -417,7 +388,7 @@ void ChunkManager::render(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom) {
              viewSize.y, zoom);
   }
 
-  // Render chunks within view using selected method
+  // Render chunks in visible area
   for (int dx = -renderRadius; dx <= renderRadius; dx++) {
     for (int dy = -renderRadius; dy <= renderRadius; dy++) {
       ChunkCoord chunkCoord = {cameraChunk.x + dx, cameraChunk.y + dy};
@@ -431,23 +402,22 @@ void ChunkManager::render(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom) {
           chunk->renderOptimized(); // 1 draw call per chunk
           totalDrawCalls++;
         } else {
-          chunk->render(); // Original method - multiple draw calls per chunk
-          totalDrawCalls += CHUNK_SIZE * CHUNK_SIZE; // Estimate max draw calls
+          chunk->render(); // Multiple draw calls per chunk
+          totalDrawCalls += CHUNK_SIZE * CHUNK_SIZE;
         }
         chunksRendered++;
       }
     }
   }
 
-  // Performance tracking
+  // Performance tracking and logging
   double renderEndTime = GetTime();
   totalRenderTime += (renderEndTime - renderStartTime);
   renderCalls++;
 
-  // Log performance stats periodically with optimization metrics
   static int logCounter = 0;
   logCounter++;
-  if (logCounter % 180 == 0) { // Every 3 seconds
+  if (logCounter % 180 == 0) {
     double avgRenderTime =
         renderCalls > 0 ? (totalRenderTime / renderCalls) * 1000.0 : 0.0;
     int potentialOldDrawCalls = chunksRendered * CHUNK_SIZE * CHUNK_SIZE;
@@ -476,18 +446,16 @@ void ChunkManager::render(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom) {
 void ChunkManager::loadChunksAroundPosition(b2Vec2 worldPos, float distance) {
   ChunkCoord centerChunk = worldToChunkCoord(worldPos);
 
-  // FIX: Use same calculation as render method for consistency
+  // Calculate chunk radius based on world distance
   float chunkWorldSize = CHUNK_SIZE * Constants::TILE_SIZE.x;
-  int chunkRadius = static_cast<int>(ceil(distance / chunkWorldSize)) +
-                    2; // Increased from +1 to +2
+  int chunkRadius = static_cast<int>(ceil(distance / chunkWorldSize)) + 2;
 
-  // Additional safety: ensure minimum load radius based on distance
   int minLoadRadius = static_cast<int>(ceil(distance / chunkWorldSize)) + 1;
   chunkRadius = std::max(chunkRadius, minLoadRadius);
 
   static int loadCallCount = 0;
   loadCallCount++;
-  if (loadCallCount == 1) { // Only log first call
+  if (loadCallCount == 1) {
     TraceLog(LOG_INFO, "🧩 Loading chunks around position (%.2f, %.2f)",
              worldPos.x, worldPos.y);
     TraceLog(LOG_INFO, "   Center chunk: (%d, %d)", centerChunk.x,
@@ -518,11 +486,10 @@ void ChunkManager::loadChunksAroundPosition(b2Vec2 worldPos, float distance) {
         continue;
       }
 
-      // Check if chunk is within distance
+      // Calculate actual distance to chunk (edge-to-edge, not center-to-center)
       b2Vec2 chunkWorldPos = chunkCoordToWorld(chunkCoord);
       float chunkSize = CHUNK_SIZE * Constants::TILE_SIZE.x;
 
-      // FIX: Check if camera is inside this chunk first
       bool cameraInsideChunk = (worldPos.x >= chunkWorldPos.x &&
                                 worldPos.x < chunkWorldPos.x + chunkSize &&
                                 worldPos.y >= chunkWorldPos.y &&
@@ -530,10 +497,9 @@ void ChunkManager::loadChunksAroundPosition(b2Vec2 worldPos, float distance) {
 
       float chunkDistance = 0.0f;
       if (cameraInsideChunk) {
-        // Camera is inside chunk - distance is 0, always load
-        chunkDistance = 0.0f;
+        chunkDistance = 0.0f; // Always load if camera is inside
       } else {
-        // Calculate distance to nearest edge of chunk
+        // Distance to nearest edge of chunk
         float dx = std::max(
             0.0f, std::max(chunkWorldPos.x - worldPos.x,
                            worldPos.x - (chunkWorldPos.x + chunkSize)));
@@ -544,7 +510,7 @@ void ChunkManager::loadChunksAroundPosition(b2Vec2 worldPos, float distance) {
       }
 
       if (chunkDistance <= distance) {
-        // Load chunk if not already active and not at memory limit
+        // Load chunk if not already active and within memory limits
         if (activeChunks.find(chunkCoord) == activeChunks.end() &&
             activeChunks.size() < MAX_ACTIVE_CHUNKS) {
 
@@ -584,8 +550,7 @@ void ChunkManager::unloadDistantChunks(b2Vec2 cameraPos, float distance) {
     b2Vec2 chunkWorldPos = chunk->getWorldPosition();
     float chunkSize = CHUNK_SIZE * Constants::TILE_SIZE.x;
 
-    // FIX: Use same distance calculation as loading - check if camera is inside
-    // chunk
+    // Use same distance calculation as loading for consistency
     bool cameraInsideChunk = (cameraPos.x >= chunkWorldPos.x &&
                               cameraPos.x < chunkWorldPos.x + chunkSize &&
                               cameraPos.y >= chunkWorldPos.y &&
@@ -593,10 +558,8 @@ void ChunkManager::unloadDistantChunks(b2Vec2 cameraPos, float distance) {
 
     float chunkDistance = 0.0f;
     if (cameraInsideChunk) {
-      // Camera is inside chunk - distance is 0, never unload
-      chunkDistance = 0.0f;
+      chunkDistance = 0.0f; // Never unload if camera is inside
     } else {
-      // Calculate distance to nearest edge of chunk
       float dx =
           std::max(0.0f, std::max(chunkWorldPos.x - cameraPos.x,
                                   cameraPos.x - (chunkWorldPos.x + chunkSize)));
@@ -623,7 +586,7 @@ void ChunkManager::unloadDistantChunks(b2Vec2 cameraPos, float distance) {
 
 void ChunkManager::cleanupOldChunks() {
   if (activeChunks.size() <= MAX_ACTIVE_CHUNKS * 0.8f)
-    return; // Only cleanup when near limit
+    return; // Only cleanup when approaching memory limit
 
   std::vector<std::pair<ChunkCoord, double>> chunksByAge;
   double currentTime = GetTime();
@@ -692,7 +655,6 @@ ChunkCoord ChunkManager::worldToChunkCoord(b2Vec2 worldPos) const {
   int chunkY = static_cast<int>(floor((worldPos.y - worldPosition.y) /
                                       (CHUNK_SIZE * Constants::TILE_SIZE.y)));
 
-  // Debug logging for first few calls
   static int callCount = 0;
   callCount++;
   if (callCount <= 3) {
@@ -734,7 +696,7 @@ std::vector<Tile *> ChunkManager::getTilesInRadius(b2Vec2 centerPos,
                                                    float radius) {
   std::vector<Tile *> result;
 
-  // Calculate chunk bounds for the radius
+  // Calculate chunk bounds that could contain tiles within radius
   ChunkCoord centerChunk = worldToChunkCoord(centerPos);
   int chunkRadius =
       static_cast<int>(ceil(radius / (CHUNK_SIZE * Constants::TILE_SIZE.x))) +
@@ -748,7 +710,7 @@ std::vector<Tile *> ChunkManager::getTilesInRadius(b2Vec2 centerPos,
       if (!chunk || !chunk->isGenerated)
         continue;
 
-      // Check tiles in this chunk
+      // Check each tile in chunk for distance
       for (int localX = 0; localX < CHUNK_SIZE; localX++) {
         for (int localY = 0; localY < CHUNK_SIZE; localY++) {
           Tile *tile = chunk->getTileAt(localX, localY);
@@ -769,7 +731,7 @@ std::vector<Tile *> ChunkManager::getTilesInRadius(b2Vec2 centerPos,
 }
 
 void ChunkManager::regenerateArea(b2Vec2 centerPos, float radius) {
-  // Get affected chunks
+  // Find all chunks that intersect with the regeneration area
   ChunkCoord centerChunk = worldToChunkCoord(centerPos);
   int chunkRadius =
       static_cast<int>(ceil(radius / (CHUNK_SIZE * Constants::TILE_SIZE.x))) +
@@ -781,9 +743,9 @@ void ChunkManager::regenerateArea(b2Vec2 centerPos, float radius) {
       TileChunk *chunk = getChunkAt(chunkCoord);
 
       if (chunk) {
-        // Mark as not generated to force regeneration
+        // Force regeneration of tiles and texture
         chunk->isGenerated = false;
-        chunk->markTextureForUpdate(); // Mark chunk texture for regeneration
+        chunk->markTextureForUpdate();
         chunk->generateTiles(parentTileset);
       }
     }
@@ -838,17 +800,17 @@ void ChunkManager::clearAllChunkTextures() {
 }
 
 int ChunkManager::getChunkTextureMemoryUsage() const {
-  constexpr int TILE_TEXTURE_SIZE = 64; // Must match generateChunkTexture()
+  // Must match TILE_TEXTURE_SIZE in generateChunkTexture()
+  constexpr int TILE_TEXTURE_SIZE = 64;
   int totalMemory = 0;
   int textureCount = 0;
 
   for (const auto &[coord, chunk] : activeChunks) {
     if (chunk && chunk->hasChunkTexture && chunk->chunkTexture.id != 0) {
-      // Calculate memory usage using fixed tile texture size
+      // Calculate memory usage: width * height * 4 bytes per pixel (RGBA)
       int chunkPixelWidth = CHUNK_SIZE * TILE_TEXTURE_SIZE;
       int chunkPixelHeight = CHUNK_SIZE * TILE_TEXTURE_SIZE;
-      totalMemory +=
-          chunkPixelWidth * chunkPixelHeight * 4; // 4 bytes per pixel (RGBA)
+      totalMemory += chunkPixelWidth * chunkPixelHeight * 4;
       textureCount++;
     }
   }

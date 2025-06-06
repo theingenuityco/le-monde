@@ -12,26 +12,25 @@ public:
     return instance;
   }
 
-  // Draw a texture and store it with a key
+  /// Draw a texture and store it with a key
   Texture2D drawTexture(const std::string &key);
 
-  // Set a texture by key
+  /// Set a texture by key
   void setTexture(const std::string &key, const Texture2D &texture);
 
-  // Get a texture by key
+  /// Get a texture by key
   Texture2D &getTexture(const std::string &key);
 
-  // Load all textures
+  /// Load all textures into memory
   void loadAll();
 
-  // Unload all textures
+  /// Unload all textures from memory
   void unloadAll();
 
 private:
   TextureManager() = default;
   ~TextureManager() { unloadAll(); }
 
-  // Prevent copying
   TextureManager(const TextureManager &) = delete;
   TextureManager &operator=(const TextureManager &) = delete;
 

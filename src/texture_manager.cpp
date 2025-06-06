@@ -5,6 +5,7 @@
 #include "entities/tiles/tile_water.hpp"
 
 Texture2D TextureManager::drawTexture(const std::string &key) {
+  // Generate texture on-demand based on entity type
   if (key == Spawner::TEXTURE_KEY) {
     return Spawner::drawTexture();
   } else if (key == Piki::TEXTURE_KEY) {
@@ -14,7 +15,7 @@ Texture2D TextureManager::drawTexture(const std::string &key) {
   } else if (key == TileWater::TEXTURE_KEY) {
     return TileWater::drawTexture();
   }
-  // Return empty texture if key not found
+  // Return empty texture for unknown keys
   return {0};
 }
 
@@ -24,15 +25,12 @@ void TextureManager::setTexture(const std::string &key,
 }
 
 void TextureManager::loadAll() {
+  // Pre-load all entity textures into memory for performance
   TraceLog(LOG_INFO, "🎨 Loading all textures...");
   setTexture(Spawner::TEXTURE_KEY, Spawner::drawTexture());
-  TraceLog(LOG_INFO, "   ✅ Spawner texture loaded");
   setTexture(Piki::TEXTURE_KEY, Piki::drawTexture());
-  TraceLog(LOG_INFO, "   ✅ Piki texture loaded");
   setTexture(TileDirt::TEXTURE_KEY, TileDirt::drawTexture());
-  TraceLog(LOG_INFO, "   ✅ TileDirt texture loaded");
   setTexture(TileWater::TEXTURE_KEY, TileWater::drawTexture());
-  TraceLog(LOG_INFO, "   ✅ TileWater texture loaded");
   TraceLog(LOG_INFO, "🎨 All textures loaded successfully");
 }
 
@@ -41,6 +39,7 @@ Texture2D &TextureManager::getTexture(const std::string &key) {
 }
 
 void TextureManager::unloadAll() {
+  // Clean up all textures from GPU memory
   for (auto &[key, texture] : textures) {
     UnloadTexture(texture);
   }

@@ -138,19 +138,12 @@
 // Forward declarations
 class Tileset;
 
-// Chunk configuration - OPTIMIZED for better performance
-constexpr int CHUNK_SIZE = 128; // CURRENT: 128x128 tiles per chunk (was 16x16)
-constexpr int MAX_ACTIVE_CHUNKS =
-    512; // INCREASED from 32 to 128 for better coverage during camera movement
-constexpr float CHUNK_LOAD_DISTANCE =
-    2.0f; // INCREASED from 1.2f - larger buffer to prevent missing chunks
-          // during camera movement
-constexpr float CHUNK_UNLOAD_DISTANCE =
-    2.0f; // REDUCED from 3.0f - unload sooner to free memory
-
-// Rendering optimization configuration
-constexpr bool USE_CHUNK_TEXTURE_OPTIMIZATION =
-    true; // Toggle optimization on/off
+// Chunk configuration
+constexpr int CHUNK_SIZE = 128;
+constexpr int MAX_ACTIVE_CHUNKS = 512;
+constexpr float CHUNK_LOAD_DISTANCE = 2.0f;
+constexpr float CHUNK_UNLOAD_DISTANCE = 2.0f;
+constexpr bool USE_CHUNK_TEXTURE_OPTIMIZATION = true;
 
 struct ChunkCoord {
   int x, y;
@@ -161,7 +154,6 @@ struct ChunkCoord {
     return x == other.x && y == other.y;
   }
 
-  // Hash function for use in unordered containers
   struct Hash {
     std::size_t operator()(const ChunkCoord &coord) const {
       return std::hash<int>()(coord.x) ^ (std::hash<int>()(coord.y) << 1);
@@ -176,27 +168,39 @@ struct ChunkCoord {
 struct TileChunk {
   ChunkCoord coord;
   b2Vec2 worldPosition;
-  std::vector<std::vector<std::unique_ptr<Tile>>>
-      tiles; // CHUNK_SIZE x CHUNK_SIZE
+  std::vector<std::vector<std::unique_ptr<Tile>>> tiles;
   bool isGenerated;
-  bool isDirty; // Needs re-rendering
+  bool isDirty;
   double lastAccessTime;
 
-  // Chunk texture optimization
-  Texture2D chunkTexture;  // Combined texture for entire chunk
-  bool hasChunkTexture;    // Whether chunk texture has been generated
-  bool needsTextureUpdate; // Whether chunk texture needs regeneration
+  Texture2D chunkTexture;
+  bool hasChunkTexture;
+  bool needsTextureUpdate;
 
   TileChunk(ChunkCoord coord, b2Vec2 worldPos);
   ~TileChunk();
 
+  /// Generate tiles for this chunk using the provided tileset
   void generateTiles(Tileset *tileset);
+
+  /// Update all tiles in this chunk
   void update();
+
+  /// Render chunk using individual tile rendering
   void render();
-  void renderOptimized();      // New optimized rendering method
-  void generateChunkTexture(); // Generate combined chunk texture
-  void markTextureForUpdate(); // Mark that texture needs regeneration
+
+  /// Render chunk using optimized texture method
+  void renderOptimized();
+
+  /// Generate combined texture for entire chunk
+  void generateChunkTexture();
+
+  /// Mark chunk texture as needing regeneration
+  void markTextureForUpdate();
+
+  /// Get tile at local coordinates within chunk
   Tile *getTileAt(int localX, int localY);
+
   b2Vec2 getWorldPosition() const { return worldPosition; }
   b2Vec2 getWorldSize() const;
 };
@@ -208,16 +212,13 @@ private:
       activeChunks;
   std::unordered_set<ChunkCoord, ChunkCoord::Hash> loadingChunks;
 
-  // World boundaries in chunk coordinates
   int worldChunksX, worldChunksY;
   b2Vec2 worldPosition, worldSize;
 
-  // Camera movement tracking for predictive loading
   b2Vec2 lastCameraPos;
   b2Vec2 cameraVelocity;
   bool hasPreviousCameraPos;
 
-  // Performance tracking
   mutable int framesSinceCleanup;
   mutable double totalRenderTime;
   mutable int renderCalls;
@@ -226,39 +227,63 @@ public:
   ChunkManager(Tileset *tileset, b2Vec2 worldPos, b2Vec2 worldSz);
   ~ChunkManager() = default;
 
-  // Core chunk management
+  /// Update chunk system based on camera position and view
   void update(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom);
+
+  /// Render visible chunks
   void render(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom);
 
-  // Chunk loading/unloading
+  /// Load chunks around specified world position within distance
   void loadChunksAroundPosition(b2Vec2 worldPos, float distance);
+
+  /// Unload chunks that are too far from camera
   void unloadDistantChunks(b2Vec2 cameraPos, float distance);
+
+  /// Clean up old unused chunks to free memory
   void cleanupOldChunks();
 
-  // Chunk access
+  /// Get chunk at specific chunk coordinates
   TileChunk *getChunkAt(ChunkCoord coord);
+
+  /// Get chunk containing world position
   TileChunk *getChunkAtWorldPosition(b2Vec2 worldPos);
+
+  /// Get tile at world position
   Tile *getTileAtWorldPosition(b2Vec2 worldPos);
+
+  /// Get tile at grid coordinates
   Tile *getTileAt(int gridX, int gridY);
 
-  // Utility functions
+  /// Convert world position to chunk coordinates
   ChunkCoord worldToChunkCoord(b2Vec2 worldPos) const;
+
+  /// Convert chunk coordinates to world position
   b2Vec2 chunkCoordToWorld(ChunkCoord coord) const;
+
+  /// Convert world position to local tile coordinates within chunk
   b2Vec2 worldToLocalTileCoord(b2Vec2 worldPos, ChunkCoord chunkCoord) const;
+
+  /// Check if chunk coordinates are within world bounds
   bool isValidChunkCoord(ChunkCoord coord) const;
 
-  // Area operations
+  /// Get all tiles within radius of center position
   std::vector<Tile *> getTilesInRadius(b2Vec2 centerPos, float radius);
+
+  /// Regenerate all tiles in area around center position
   void regenerateArea(b2Vec2 centerPos, float radius);
 
-  // Chunk texture optimization utilities
-  void regenerateAllChunkTextures(); // Force regeneration of all chunk textures
-  void clearAllChunkTextures();      // Clear all chunk textures to free memory
-  int getChunkTextureMemoryUsage()
-      const; // Get approximate memory usage in bytes
+  /// Force regeneration of all chunk textures
+  void regenerateAllChunkTextures();
 
-  // Debug and statistics
+  /// Clear all chunk textures to free memory
+  void clearAllChunkTextures();
+
+  /// Get approximate memory usage of chunk textures in bytes
+  int getChunkTextureMemoryUsage() const;
+
   int getActiveChunkCount() const { return activeChunks.size(); }
   int getLoadingChunkCount() const { return loadingChunks.size(); }
+
+  /// Log performance statistics
   void logPerformanceStats() const;
 };
