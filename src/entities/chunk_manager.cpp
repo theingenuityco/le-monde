@@ -11,11 +11,18 @@
 // TileChunk Implementation
 TileChunk::TileChunk(ChunkCoord coord, b2Vec2 worldPos)
     : coord(coord), worldPosition(worldPos), isGenerated(false), isDirty(true),
-      lastAccessTime(GetTime()) {
+      lastAccessTime(GetTime()), chunkTexture({0}), hasChunkTexture(false),
+      needsTextureUpdate(true) {
   // Initialize tile grid
   tiles.resize(CHUNK_SIZE);
   for (int x = 0; x < CHUNK_SIZE; x++) {
     tiles[x].resize(CHUNK_SIZE);
+  }
+}
+
+TileChunk::~TileChunk() {
+  if (hasChunkTexture && chunkTexture.id != 0) {
+    UnloadTexture(chunkTexture);
   }
 }
 
@@ -36,8 +43,115 @@ void TileChunk::generateTiles(Tileset *tileset) {
 
   isGenerated = true;
   isDirty = true;
+  needsTextureUpdate = true; // Mark that we need to generate chunk texture
   lastAccessTime = GetTime();
 }
+
+void TileChunk::generateChunkTexture() {
+  if (!isGenerated || !needsTextureUpdate) {
+    return;
+  }
+
+  // Use a reasonable texture size instead of full PPM resolution
+  // Each tile gets a fixed pixel size in the chunk texture for efficiency
+  constexpr int TILE_TEXTURE_SIZE =
+      64; // 64x64 pixels per tile in chunk texture
+  int chunkPixelWidth = CHUNK_SIZE * TILE_TEXTURE_SIZE;
+  int chunkPixelHeight = CHUNK_SIZE * TILE_TEXTURE_SIZE;
+
+  TraceLog(LOG_INFO, "🎨 Creating chunk texture (%d, %d) - %dx%d pixels",
+           coord.x, coord.y, chunkPixelWidth, chunkPixelHeight);
+
+  // Create image directly instead of using render texture to avoid issues
+  Image chunkImage = GenImageColor(chunkPixelWidth, chunkPixelHeight, BLANK);
+
+  int tilesDrawn = 0;
+
+  // Draw all tiles to the image
+  for (int x = 0; x < CHUNK_SIZE; x++) {
+    for (int y = 0; y < CHUNK_SIZE; y++) {
+      if (tiles[x][y]) {
+        Color tileColor;
+
+        // Determine tile type and get color - skip water tiles entirely
+        if (auto dirtTile = dynamic_cast<TileDirt *>(tiles[x][y].get())) {
+          tileColor = {139, 69, 19, 255}; // Brown for dirt
+        } else if (auto waterTile =
+                       dynamic_cast<TileWater *>(tiles[x][y].get())) {
+          // Skip water tiles - don't render them in chunk texture
+          continue;
+        } else {
+          continue; // Skip unknown tile types
+        }
+
+        // Draw rectangle for this tile
+        Rectangle tileRect = {
+            (float)(x * TILE_TEXTURE_SIZE), (float)(y * TILE_TEXTURE_SIZE),
+            (float)TILE_TEXTURE_SIZE, (float)TILE_TEXTURE_SIZE};
+
+        ImageDrawRectangleRec(&chunkImage, tileRect, tileColor);
+        tilesDrawn++;
+      }
+    }
+  }
+
+  // Unload old chunk texture if it exists
+  if (hasChunkTexture && chunkTexture.id != 0) {
+    UnloadTexture(chunkTexture);
+  }
+
+  // Convert image to texture
+  chunkTexture = LoadTextureFromImage(chunkImage);
+  UnloadImage(chunkImage);
+
+  hasChunkTexture = true;
+  needsTextureUpdate = false;
+
+  TraceLog(LOG_INFO,
+           "🎨 Generated chunk texture for chunk (%d, %d) - %dx%d pixels, %d "
+           "tiles drawn (~%.2f MB)",
+           coord.x, coord.y, chunkPixelWidth, chunkPixelHeight, tilesDrawn,
+           (chunkPixelWidth * chunkPixelHeight * 4) / (1024.0f * 1024.0f));
+}
+
+void TileChunk::renderOptimized() {
+  if (!isGenerated) {
+    return;
+  }
+
+  // Generate chunk texture if needed
+  if (!hasChunkTexture || needsTextureUpdate) {
+    generateChunkTexture();
+  }
+
+  if (!hasChunkTexture || chunkTexture.id == 0) {
+    // Fallback to original rendering if texture generation failed
+    TraceLog(LOG_WARNING,
+             "🎨 Chunk texture failed for (%d, %d), using fallback rendering",
+             coord.x, coord.y);
+    render();
+    return;
+  }
+
+  // Convert world coordinates to screen coordinates for rendering
+  Vector2 screenPos = Coordinate::WorldToScreen(worldPosition);
+  Vector2 screenSize = {
+      CHUNK_SIZE * Coordinate::WorldToScreen(Constants::TILE_SIZE).x,
+      CHUNK_SIZE * Coordinate::WorldToScreen(Constants::TILE_SIZE).y};
+
+  // Use normal source rectangle without flipping for now
+  Rectangle sourceRec = {0, 0, (float)chunkTexture.width,
+                         (float)chunkTexture.height};
+  Rectangle destRec = {screenPos.x, screenPos.y, screenSize.x, screenSize.y};
+  Vector2 origin = {0, 0};
+
+  DrawTexturePro(chunkTexture, sourceRec, destRec, origin, 0.0f, WHITE);
+
+  lastAccessTime = GetTime();
+  isDirty = false;
+}
+
+void TileChunk::markTextureForUpdate() { needsTextureUpdate = true; }
 
 void TileChunk::update() {
   if (!isGenerated)
@@ -59,14 +173,28 @@ void TileChunk::render() {
   if (!isGenerated)
     return;
 
-  // Group tiles by texture for batch rendering
-  std::unordered_map<int, std::vector<Tile *>> tilesByTexture;
+  // Group tiles by texture for batch rendering - skip water tiles
+  std::unordered_map<std::string, std::vector<Tile *>> tilesByTexture;
 
   int totalTiles = 0;
   for (int x = 0; x < CHUNK_SIZE; x++) {
     for (int y = 0; y < CHUNK_SIZE; y++) {
       if (tiles[x][y]) {
-        int textureKey = tiles[x][y]->getTextureKey();
+        std::string textureKey;
+
+        // Use dynamic_cast to determine tile type and get texture key - skip
+        // water tiles
+        if (auto dirtTile = dynamic_cast<TileDirt *>(tiles[x][y].get())) {
+          textureKey = TileDirt::TEXTURE_KEY;
+        } else if (auto waterTile =
+                       dynamic_cast<TileWater *>(tiles[x][y].get())) {
+          // Skip water tiles - don't render them in fallback rendering either
+          continue;
+        } else {
+          // Skip unknown tile types
+          continue;
+        }
+
         tilesByTexture[textureKey].push_back(tiles[x][y].get());
         totalTiles++;
       }
@@ -94,11 +222,10 @@ void TileChunk::render() {
   // Render each texture batch
   auto &textureManager = TextureManager::getInstance();
 
-  for (const auto &[textureKeyInt, tilesToRender] : tilesByTexture) {
+  for (const auto &[textureKey, tilesToRender] : tilesByTexture) {
     if (tilesToRender.empty())
       continue;
 
-    TextureKey textureKey = static_cast<TextureKey>(textureKeyInt);
     Texture2D &texture = textureManager.getTexture(textureKey);
 
     Rectangle sourceRec = {0, 0, (float)texture.width, (float)texture.height};
@@ -140,7 +267,9 @@ b2Vec2 TileChunk::getWorldSize() const {
 // ChunkManager Implementation
 ChunkManager::ChunkManager(Tileset *tileset, b2Vec2 worldPos, b2Vec2 worldSz)
     : parentTileset(tileset), worldPosition(worldPos), worldSize(worldSz),
-      framesSinceCleanup(0), totalRenderTime(0.0), renderCalls(0) {
+      lastCameraPos(worldPos), cameraVelocity({0, 0}),
+      hasPreviousCameraPos(false), framesSinceCleanup(0), totalRenderTime(0.0),
+      renderCalls(0) {
 
   // Calculate world size in chunks
   worldChunksX = static_cast<int>(
@@ -157,14 +286,22 @@ ChunkManager::ChunkManager(Tileset *tileset, b2Vec2 worldPos, b2Vec2 worldSz)
 }
 
 void ChunkManager::update(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom) {
+  // Track camera movement for predictive loading
+  if (hasPreviousCameraPos) {
+    cameraVelocity.x = cameraPos.x - lastCameraPos.x;
+    cameraVelocity.y = cameraPos.y - lastCameraPos.y;
+  } else {
+    hasPreviousCameraPos = true;
+  }
+  lastCameraPos = cameraPos;
+
   // Load chunks around camera position with reasonable limits
   float baseDistance =
       CHUNK_LOAD_DISTANCE * std::max(viewSize.x, viewSize.y) / zoom;
 
-  // Clamp the load distance to prevent loading too many chunks - REDUCED for
-  // performance
-  float maxLoadDistance =
-      800.0f; // REDUCED from 2000.0f - Maximum distance in world units
+  // Clamp the load distance to prevent loading too many chunks
+  float maxLoadDistance = 1200.0f; // INCREASED from 800.0f for better coverage
+                                   // during camera movement
   float loadDistance = std::min(baseDistance, maxLoadDistance);
 
   static int updateCount = 0;
@@ -176,9 +313,36 @@ void ChunkManager::update(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom) {
     TraceLog(LOG_INFO, "   Zoom: %.4f", zoom);
     TraceLog(LOG_INFO, "   Base distance: %.2f, Clamped: %.2f", baseDistance,
              loadDistance);
+    if (hasPreviousCameraPos) {
+      TraceLog(LOG_INFO, "   Camera velocity: (%.2f, %.2f)", cameraVelocity.x,
+               cameraVelocity.y);
+    }
   }
 
+  // Standard chunk loading around current position
   loadChunksAroundPosition(cameraPos, loadDistance);
+
+  // Predictive loading: if camera is moving, load chunks ahead in movement
+  // direction
+  float movementMagnitude = sqrt(cameraVelocity.x * cameraVelocity.x +
+                                 cameraVelocity.y * cameraVelocity.y);
+  if (movementMagnitude > 1.0f) { // Only predict if moving significantly
+    // Calculate prediction position (where camera will be in a few frames)
+    float predictionMultiplier = 3.0f; // Look 3 frames ahead
+    b2Vec2 predictedPos = {
+        cameraPos.x + cameraVelocity.x * predictionMultiplier,
+        cameraPos.y + cameraVelocity.y * predictionMultiplier};
+
+    // Load chunks around predicted position with smaller radius
+    float predictiveDistance = loadDistance * 0.5f; // Half the normal distance
+    loadChunksAroundPosition(predictedPos, predictiveDistance);
+
+    if (updateCount <= 3) {
+      TraceLog(LOG_INFO,
+               "   Predictive loading at: (%.2f, %.2f), distance: %.2f",
+               predictedPos.x, predictedPos.y, predictiveDistance);
+    }
+  }
 
   // Update active chunks
   for (auto &[coord, chunk] : activeChunks) {
@@ -202,15 +366,24 @@ void ChunkManager::update(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom) {
 void ChunkManager::render(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom) {
   double renderStartTime = GetTime();
   int chunksRendered = 0;
+  int totalDrawCalls = 0; // Track draw calls for performance analysis
 
-  // Calculate visible chunk bounds
+  // Calculate visible chunk bounds - USE SAME CALCULATION AS LOADING
   ChunkCoord cameraChunk = worldToChunkCoord(cameraPos);
+
+  // Use the same distance calculation as loading to ensure consistency
+  float baseDistance =
+      CHUNK_LOAD_DISTANCE * std::max(viewSize.x, viewSize.y) / zoom;
+  float maxLoadDistance =
+      1200.0f; // Same limit as loading - INCREASED for better coverage
+  float renderDistance = std::min(baseDistance, maxLoadDistance);
+
   int renderRadius =
-      static_cast<int>(ceil(std::max(viewSize.x, viewSize.y) /
-                            (CHUNK_SIZE * Constants::TILE_SIZE.x) / zoom)) +
+      static_cast<int>(
+          ceil(renderDistance / (CHUNK_SIZE * Constants::TILE_SIZE.x))) +
       1;
 
-  // Render chunks within view
+  // Render chunks within view using selected method
   for (int dx = -renderRadius; dx <= renderRadius; dx++) {
     for (int dy = -renderRadius; dy <= renderRadius; dy++) {
       ChunkCoord chunkCoord = {cameraChunk.x + dx, cameraChunk.y + dy};
@@ -220,7 +393,13 @@ void ChunkManager::render(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom) {
 
       TileChunk *chunk = getChunkAt(chunkCoord);
       if (chunk && chunk->isGenerated) {
-        chunk->render();
+        if (USE_CHUNK_TEXTURE_OPTIMIZATION) {
+          chunk->renderOptimized(); // 1 draw call per chunk
+          totalDrawCalls++;
+        } else {
+          chunk->render(); // Original method - multiple draw calls per chunk
+          totalDrawCalls += CHUNK_SIZE * CHUNK_SIZE; // Estimate max draw calls
+        }
         chunksRendered++;
       }
     }
@@ -231,10 +410,29 @@ void ChunkManager::render(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom) {
   totalRenderTime += (renderEndTime - renderStartTime);
   renderCalls++;
 
-  // Log performance stats periodically
+  // Log performance stats periodically with optimization metrics
   static int logCounter = 0;
   logCounter++;
-  if (logCounter % 180 == 0) { // REDUCED from 300 - Every 3 seconds
+  if (logCounter % 180 == 0) { // Every 3 seconds
+    double avgRenderTime =
+        renderCalls > 0 ? (totalRenderTime / renderCalls) * 1000.0 : 0.0;
+    int potentialOldDrawCalls = chunksRendered * CHUNK_SIZE * CHUNK_SIZE;
+
+    TraceLog(LOG_INFO, "🧩 CHUNK RENDERING PERFORMANCE:");
+    TraceLog(LOG_INFO, "   Optimization: %s",
+             USE_CHUNK_TEXTURE_OPTIMIZATION ? "ENABLED" : "DISABLED");
+    TraceLog(LOG_INFO, "   Chunks rendered: %d", chunksRendered);
+    TraceLog(LOG_INFO, "   Draw calls: %d", totalDrawCalls);
+    if (USE_CHUNK_TEXTURE_OPTIMIZATION) {
+      TraceLog(LOG_INFO, "   Draw calls (without optimization): %d",
+               potentialOldDrawCalls);
+      TraceLog(LOG_INFO, "   Performance gain: %.1fx fewer draw calls!",
+               potentialOldDrawCalls > 0
+                   ? (float)potentialOldDrawCalls / totalDrawCalls
+                   : 1.0f);
+    }
+    TraceLog(LOG_INFO, "   Avg render time: %.3f ms per frame", avgRenderTime);
+
     logPerformanceStats();
     totalRenderTime = 0.0;
     renderCalls = 0;
@@ -504,6 +702,7 @@ void ChunkManager::regenerateArea(b2Vec2 centerPos, float radius) {
       if (chunk) {
         // Mark as not generated to force regeneration
         chunk->isGenerated = false;
+        chunk->markTextureForUpdate(); // Mark chunk texture for regeneration
         chunk->generateTiles(parentTileset);
       }
     }
@@ -527,4 +726,54 @@ void ChunkManager::logPerformanceStats() const {
            (float)(getActiveChunkCount() * CHUNK_SIZE * CHUNK_SIZE) /
                (worldChunksX * worldChunksY * CHUNK_SIZE * CHUNK_SIZE) *
                100.0f);
+}
+
+void ChunkManager::regenerateAllChunkTextures() {
+  int regeneratedCount = 0;
+  for (auto &[coord, chunk] : activeChunks) {
+    if (chunk && chunk->isGenerated) {
+      chunk->markTextureForUpdate();
+      regeneratedCount++;
+    }
+  }
+  TraceLog(LOG_INFO, "🎨 Marked %d chunk textures for regeneration",
+           regeneratedCount);
+}
+
+void ChunkManager::clearAllChunkTextures() {
+  int clearedCount = 0;
+  for (auto &[coord, chunk] : activeChunks) {
+    if (chunk && chunk->hasChunkTexture) {
+      if (chunk->chunkTexture.id != 0) {
+        UnloadTexture(chunk->chunkTexture);
+        chunk->chunkTexture = {0};
+      }
+      chunk->hasChunkTexture = false;
+      chunk->needsTextureUpdate = true;
+      clearedCount++;
+    }
+  }
+  TraceLog(LOG_INFO, "🧹 Cleared %d chunk textures from memory", clearedCount);
+}
+
+int ChunkManager::getChunkTextureMemoryUsage() const {
+  constexpr int TILE_TEXTURE_SIZE = 64; // Must match generateChunkTexture()
+  int totalMemory = 0;
+  int textureCount = 0;
+
+  for (const auto &[coord, chunk] : activeChunks) {
+    if (chunk && chunk->hasChunkTexture && chunk->chunkTexture.id != 0) {
+      // Calculate memory usage using fixed tile texture size
+      int chunkPixelWidth = CHUNK_SIZE * TILE_TEXTURE_SIZE;
+      int chunkPixelHeight = CHUNK_SIZE * TILE_TEXTURE_SIZE;
+      totalMemory +=
+          chunkPixelWidth * chunkPixelHeight * 4; // 4 bytes per pixel (RGBA)
+      textureCount++;
+    }
+  }
+
+  TraceLog(LOG_DEBUG, "🎨 Chunk texture memory: %d textures using ~%.2f MB",
+           textureCount, totalMemory / (1024.0f * 1024.0f));
+
+  return totalMemory;
 }

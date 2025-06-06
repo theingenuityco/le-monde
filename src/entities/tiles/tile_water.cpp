@@ -58,7 +58,3 @@ Texture2D TileWater::drawTexture() {
   UnloadImage(image);
   return waterTexture;
 }
-
-int TileWater::getTextureKey() const {
-  return static_cast<int>(TextureKey::TileWater);
-}

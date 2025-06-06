@@ -2,6 +2,7 @@
 #include "entities/creatures/creature.hpp"
 #include "entities/creatures/piki.hpp"
 #include "game.hpp"
+#include "texture_manager.hpp"
 
 Texture2D Spawner::drawTexture() {
   float size = Constants::SPAWNER_SIZE * Coordinate::PPM;
@@ -47,7 +48,7 @@ void Spawner::readyBody() {
 
 void Spawner::draw() {
   auto &textureManager = TextureManager::getInstance();
-  Texture2D &spawnerTexture = textureManager.getTexture(TextureKey::Spawner);
+  Texture2D &spawnerTexture = textureManager.getTexture(Spawner::TEXTURE_KEY);
   b2Vec2 worldPosition = b2Body_GetPosition(bodyId);
   b2Rot rotation = b2Body_GetRotation(bodyId);
   float angle = b2Rot_GetAngle(rotation);

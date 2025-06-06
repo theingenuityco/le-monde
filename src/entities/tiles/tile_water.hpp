@@ -1,16 +1,13 @@
 #pragma once
 
-#include "texture_manager.hpp"
 #include "tile.hpp"
 
 class TileWater : public Tile {
 public:
+  static constexpr const char *TEXTURE_KEY = "TileWater";
+
   TileWater(b2Vec2 worldPos, b2Vec2 gridPos);
 
-  // Static function to generate water texture (similar to
-  // TileDirt::drawTexture)
+  // Static function to generate water texture (similar to Spawner::drawTexture)
   static Texture2D drawTexture();
-
-  // Public for batch rendering
-  int getTextureKey() const override;
 };

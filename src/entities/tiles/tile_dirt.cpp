@@ -46,7 +46,3 @@ Texture2D TileDirt::drawTexture() {
   UnloadImage(image);
   return dirtTexture;
 }
-
-int TileDirt::getTextureKey() const {
-  return static_cast<int>(TextureKey::TileDirt);
-}

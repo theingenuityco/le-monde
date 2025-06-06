@@ -4,38 +4,39 @@
 #include "entities/tiles/tile_dirt.hpp"
 #include "entities/tiles/tile_water.hpp"
 
-Texture2D TextureManager::drawTexture(const TextureKey &key) {
-  switch (key) {
-  case TextureKey::Spawner:
+Texture2D TextureManager::drawTexture(const std::string &key) {
+  if (key == Spawner::TEXTURE_KEY) {
     return Spawner::drawTexture();
-  case TextureKey::Piki:
+  } else if (key == Piki::TEXTURE_KEY) {
     return Piki::drawTexture();
-  case TextureKey::TileDirt:
+  } else if (key == TileDirt::TEXTURE_KEY) {
     return TileDirt::drawTexture();
-  case TextureKey::TileWater:
+  } else if (key == TileWater::TEXTURE_KEY) {
     return TileWater::drawTexture();
   }
+  // Return empty texture if key not found
+  return {0};
 }
 
-void TextureManager::setTexture(const TextureKey &key,
+void TextureManager::setTexture(const std::string &key,
                                 const Texture2D &texture) {
   textures[key] = texture;
 }
 
 void TextureManager::loadAll() {
   TraceLog(LOG_INFO, "🎨 Loading all textures...");
-  setTexture(TextureKey::Spawner, Spawner::drawTexture());
+  setTexture(Spawner::TEXTURE_KEY, Spawner::drawTexture());
   TraceLog(LOG_INFO, "   ✅ Spawner texture loaded");
-  setTexture(TextureKey::Piki, Piki::drawTexture());
+  setTexture(Piki::TEXTURE_KEY, Piki::drawTexture());
   TraceLog(LOG_INFO, "   ✅ Piki texture loaded");
-  setTexture(TextureKey::TileDirt, TileDirt::drawTexture());
+  setTexture(TileDirt::TEXTURE_KEY, TileDirt::drawTexture());
   TraceLog(LOG_INFO, "   ✅ TileDirt texture loaded");
-  setTexture(TextureKey::TileWater, TileWater::drawTexture());
+  setTexture(TileWater::TEXTURE_KEY, TileWater::drawTexture());
   TraceLog(LOG_INFO, "   ✅ TileWater texture loaded");
   TraceLog(LOG_INFO, "🎨 All textures loaded successfully");
 }
 
-Texture2D &TextureManager::getTexture(const TextureKey &key) {
+Texture2D &TextureManager::getTexture(const std::string &key) {
   return textures[key];
 }
 

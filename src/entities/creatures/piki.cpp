@@ -3,6 +3,7 @@
 #include "coordinate.hpp"
 #include "game.hpp"
 #include "raylib.h"
+#include "texture_manager.hpp"
 
 Texture2D Piki::drawTexture() {
   double size = Constants::PIKI_SIZE;
@@ -127,7 +128,7 @@ void Piki::readyBody() {
 void Piki::draw() {
   if (b2Body_IsValid(bodyId)) {
     auto &textureManager = TextureManager::getInstance();
-    Texture2D &pikiTexture = textureManager.getTexture(TextureKey::Piki);
+    Texture2D &pikiTexture = textureManager.getTexture(Piki::TEXTURE_KEY);
 
     // Get the body position and rotation
     b2Vec2 worldPosition = b2Body_GetPosition(bodyId);

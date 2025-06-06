@@ -20,9 +20,6 @@ public:
   bool containsWorldPoint(b2Vec2 worldPoint) const;
   b2Vec2 getCenter() const;
 
-  // For centralized rendering
-  virtual int getTextureKey() const = 0;
-
   // Get screen position and size for batch rendering
   Vector2 getScreenPosition() const;
   Vector2 getScreenSize() const;
