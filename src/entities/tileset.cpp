@@ -18,7 +18,7 @@ Tileset::Tileset() : Entity(EntityType::Entity2D) {
   chunkManager = std::make_unique<ChunkManager>(this);
 
   // Initialize Perlin noise generator for terrain generation
-  noiseGenerator.SetSeed(42); // Consistent seed for reproducible terrain
+  noiseGenerator.SetSeed(32); // Consistent seed for reproducible terrain
   noiseGenerator.SetFrequency(1.0);
   noiseGenerator.SetPersistence(0.5);
   noiseGenerator.SetLacunarity(2.0);

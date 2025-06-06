@@ -129,7 +129,7 @@
 
 #include "box2d/box2d.h"
 #include "raylib.h"
-#include "tiles/tile.hpp"
+#include "tile_chunk.hpp"
 #include <memory>
 #include <unordered_map>
 #include <unordered_set>
@@ -138,72 +138,11 @@
 // Forward declarations
 class Tileset;
 
-// Chunk configuration
-constexpr int CHUNK_SIZE = 128;
+// ChunkManager configuration
 constexpr int MAX_ACTIVE_CHUNKS = 512;
 constexpr float CHUNK_LOAD_DISTANCE = 2.0f;
 constexpr float CHUNK_UNLOAD_DISTANCE = 2.0f;
 constexpr bool USE_CHUNK_TEXTURE_OPTIMIZATION = true;
-
-struct ChunkCoord {
-  int x, y;
-
-  ChunkCoord(int x = 0, int y = 0) : x(x), y(y) {}
-
-  bool operator==(const ChunkCoord &other) const {
-    return x == other.x && y == other.y;
-  }
-
-  struct Hash {
-    std::size_t operator()(const ChunkCoord &coord) const {
-      return std::hash<int>()(coord.x) ^ (std::hash<int>()(coord.y) << 1);
-    }
-  };
-
-  float distanceTo(const ChunkCoord &other) const {
-    return sqrt(pow(x - other.x, 2) + pow(y - other.y, 2));
-  }
-};
-
-struct TileChunk {
-  ChunkCoord coord;
-  b2Vec2 worldPosition;
-  std::vector<std::vector<std::unique_ptr<Tile>>> tiles;
-  bool isGenerated;
-  bool isDirty;
-  double lastAccessTime;
-
-  Texture2D chunkTexture;
-  bool hasChunkTexture;
-  bool needsTextureUpdate;
-
-  TileChunk(ChunkCoord coord, b2Vec2 worldPos);
-  ~TileChunk();
-
-  /// Generate tiles for this chunk using the provided tileset
-  void generateTiles(Tileset *tileset);
-
-  /// Update all tiles in this chunk
-  void update();
-
-  /// Render chunk using individual tile rendering
-  void render();
-
-  /// Render chunk using optimized texture method
-  void renderOptimized();
-
-  /// Generate combined texture for entire chunk
-  void generateChunkTexture();
-
-  /// Mark chunk texture as needing regeneration
-  void markTextureForUpdate();
-
-  /// Get tile at local coordinates within chunk
-  Tile *getTileAt(int localX, int localY);
-
-  b2Vec2 getWorldPosition() const { return worldPosition; }
-  b2Vec2 getWorldSize() const;
-};
 
 class ChunkManager {
 private:
@@ -279,6 +218,14 @@ public:
 
   /// Get approximate memory usage of chunk textures in bytes
   int getChunkTextureMemoryUsage() const;
+
+  // Physics management methods
+  void updateChunkPhysics(b2Vec2 cameraPos);
+  void loadPhysicsAroundPosition(b2Vec2 worldPos, float distance);
+  void unloadDistantPhysics(b2Vec2 cameraPos, float distance);
+  void regenerateAllPhysicsBodies();
+  void clearAllPhysicsBodies();
+  int getActivePhysicsBodiesCount() const;
 
   int getActiveChunkCount() const { return activeChunks.size(); }
   int getLoadingChunkCount() const { return loadingChunks.size(); }

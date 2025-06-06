@@ -13,6 +13,7 @@ set(SOURCES
     src/entities/spawner.cpp
     src/entities/tileset.cpp
     src/entities/chunk_manager.cpp
+    src/entities/tile_chunk.cpp
     src/entities/tiles/tile.cpp
     src/entities/tiles/tile_dirt.cpp
     src/entities/tiles/tile_water.cpp
