@@ -296,8 +296,16 @@ void ChunkManager::update(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom) {
   lastCameraPos = cameraPos;
 
   // Load chunks around camera position with reasonable limits
+  // FIX: Improve distance calculation for large chunks
   float baseDistance =
       CHUNK_LOAD_DISTANCE * std::max(viewSize.x, viewSize.y) / zoom;
+
+  // Ensure minimum distance based on chunk size to prevent missing adjacent
+  // chunks
+  float chunkWorldSize = CHUNK_SIZE * Constants::TILE_SIZE.x;
+  float minDistance =
+      chunkWorldSize * 1.5f; // At least 1.5 chunks in each direction
+  baseDistance = std::max(baseDistance, minDistance);
 
   // Clamp the load distance to prevent loading too many chunks
   float maxLoadDistance = 1200.0f; // INCREASED from 800.0f for better coverage
@@ -372,16 +380,42 @@ void ChunkManager::render(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom) {
   ChunkCoord cameraChunk = worldToChunkCoord(cameraPos);
 
   // Use the same distance calculation as loading to ensure consistency
+  // FIX: Improve distance calculation for large chunks
   float baseDistance =
       CHUNK_LOAD_DISTANCE * std::max(viewSize.x, viewSize.y) / zoom;
+
+  // Ensure minimum distance based on chunk size to prevent missing adjacent
+  // chunks
+  float chunkWorldSize = CHUNK_SIZE * Constants::TILE_SIZE.x;
+  float minDistance =
+      chunkWorldSize * 1.5f; // At least 1.5 chunks in each direction
+  baseDistance = std::max(baseDistance, minDistance);
+
   float maxLoadDistance =
       1200.0f; // Same limit as loading - INCREASED for better coverage
   float renderDistance = std::min(baseDistance, maxLoadDistance);
 
-  int renderRadius =
-      static_cast<int>(
-          ceil(renderDistance / (CHUNK_SIZE * Constants::TILE_SIZE.x))) +
-      1;
+  // FIX: For large chunk sizes, ensure we have adequate render radius
+  // Add extra buffer for large chunks to prevent missing visible chunks
+  int renderRadius = static_cast<int>(ceil(renderDistance / chunkWorldSize)) +
+                     2; // Increased from +1 to +2
+
+  // Additional safety: ensure minimum render radius based on view size
+  int minRenderRadius = static_cast<int>(ceil(std::max(viewSize.x, viewSize.y) /
+                                              chunkWorldSize)) +
+                        1;
+  renderRadius = std::max(renderRadius, minRenderRadius);
+
+  static int renderCallCount = 0;
+  renderCallCount++;
+  if (renderCallCount <= 3) {
+    TraceLog(LOG_INFO, "🧩 Render #%d - Camera chunk: (%d, %d), radius: %d",
+             renderCallCount, cameraChunk.x, cameraChunk.y, renderRadius);
+    TraceLog(LOG_INFO, "   Render distance: %.2f, Chunk size: %.2f world units",
+             renderDistance, chunkWorldSize);
+    TraceLog(LOG_INFO, "   View size: (%.2f, %.2f), Zoom: %.4f", viewSize.x,
+             viewSize.y, zoom);
+  }
 
   // Render chunks within view using selected method
   for (int dx = -renderRadius; dx <= renderRadius; dx++) {
@@ -441,9 +475,15 @@ void ChunkManager::render(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom) {
 
 void ChunkManager::loadChunksAroundPosition(b2Vec2 worldPos, float distance) {
   ChunkCoord centerChunk = worldToChunkCoord(worldPos);
-  int chunkRadius =
-      static_cast<int>(ceil(distance / (CHUNK_SIZE * Constants::TILE_SIZE.x))) +
-      1;
+
+  // FIX: Use same calculation as render method for consistency
+  float chunkWorldSize = CHUNK_SIZE * Constants::TILE_SIZE.x;
+  int chunkRadius = static_cast<int>(ceil(distance / chunkWorldSize)) +
+                    2; // Increased from +1 to +2
+
+  // Additional safety: ensure minimum load radius based on distance
+  int minLoadRadius = static_cast<int>(ceil(distance / chunkWorldSize)) + 1;
+  chunkRadius = std::max(chunkRadius, minLoadRadius);
 
   static int loadCallCount = 0;
   loadCallCount++;
@@ -480,8 +520,28 @@ void ChunkManager::loadChunksAroundPosition(b2Vec2 worldPos, float distance) {
 
       // Check if chunk is within distance
       b2Vec2 chunkWorldPos = chunkCoordToWorld(chunkCoord);
-      float chunkDistance = sqrt(pow(chunkWorldPos.x - worldPos.x, 2) +
-                                 pow(chunkWorldPos.y - worldPos.y, 2));
+      float chunkSize = CHUNK_SIZE * Constants::TILE_SIZE.x;
+
+      // FIX: Check if camera is inside this chunk first
+      bool cameraInsideChunk = (worldPos.x >= chunkWorldPos.x &&
+                                worldPos.x < chunkWorldPos.x + chunkSize &&
+                                worldPos.y >= chunkWorldPos.y &&
+                                worldPos.y < chunkWorldPos.y + chunkSize);
+
+      float chunkDistance = 0.0f;
+      if (cameraInsideChunk) {
+        // Camera is inside chunk - distance is 0, always load
+        chunkDistance = 0.0f;
+      } else {
+        // Calculate distance to nearest edge of chunk
+        float dx = std::max(
+            0.0f, std::max(chunkWorldPos.x - worldPos.x,
+                           worldPos.x - (chunkWorldPos.x + chunkSize)));
+        float dy = std::max(
+            0.0f, std::max(chunkWorldPos.y - worldPos.y,
+                           worldPos.y - (chunkWorldPos.y + chunkSize)));
+        chunkDistance = sqrt(dx * dx + dy * dy);
+      }
 
       if (chunkDistance <= distance) {
         // Load chunk if not already active and not at memory limit
@@ -522,8 +582,29 @@ void ChunkManager::unloadDistantChunks(b2Vec2 cameraPos, float distance) {
 
   for (const auto &[coord, chunk] : activeChunks) {
     b2Vec2 chunkWorldPos = chunk->getWorldPosition();
-    float chunkDistance = sqrt(pow(chunkWorldPos.x - cameraPos.x, 2) +
-                               pow(chunkWorldPos.y - cameraPos.y, 2));
+    float chunkSize = CHUNK_SIZE * Constants::TILE_SIZE.x;
+
+    // FIX: Use same distance calculation as loading - check if camera is inside
+    // chunk
+    bool cameraInsideChunk = (cameraPos.x >= chunkWorldPos.x &&
+                              cameraPos.x < chunkWorldPos.x + chunkSize &&
+                              cameraPos.y >= chunkWorldPos.y &&
+                              cameraPos.y < chunkWorldPos.y + chunkSize);
+
+    float chunkDistance = 0.0f;
+    if (cameraInsideChunk) {
+      // Camera is inside chunk - distance is 0, never unload
+      chunkDistance = 0.0f;
+    } else {
+      // Calculate distance to nearest edge of chunk
+      float dx =
+          std::max(0.0f, std::max(chunkWorldPos.x - cameraPos.x,
+                                  cameraPos.x - (chunkWorldPos.x + chunkSize)));
+      float dy =
+          std::max(0.0f, std::max(chunkWorldPos.y - cameraPos.y,
+                                  cameraPos.y - (chunkWorldPos.y + chunkSize)));
+      chunkDistance = sqrt(dx * dx + dy * dy);
+    }
 
     if (chunkDistance > distance) {
       chunksToUnload.push_back(coord);

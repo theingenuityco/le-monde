@@ -13,9 +13,8 @@ Creature::Creature() : Entity(EntityType::Entity2D) {
 }
 
 Creature::~Creature() {
-  if (b2Body_IsValid(bodyId)) {
-    b2DestroyBody(bodyId);
-  }
+  // Physics body is already cleaned up in die() method
+  // No need to destroy it again here to prevent double-delete
 }
 
 void Creature::ready() {

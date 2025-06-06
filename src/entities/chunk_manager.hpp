@@ -77,10 +77,10 @@
  * =============================
  *
  * Core Settings:
- * - CHUNK_SIZE = 16                    // 16×16 tiles per chunk
+ * - CHUNK_SIZE = 128                    // 128×128 tiles per chunk
  * - TILE_TEXTURE_SIZE = 64             // 64×64 pixels per tile in chunk
  * texture
- * - MAX_ACTIVE_CHUNKS = 48             // INCREASED from 32 to 48 for better
+ * - MAX_ACTIVE_CHUNKS = 64             // INCREASED from 32 to 64 for better
  * coverage during camera movement
  * - USE_CHUNK_TEXTURE_OPTIMIZATION = true
  *
@@ -139,9 +139,9 @@
 class Tileset;
 
 // Chunk configuration - OPTIMIZED for better performance
-constexpr int CHUNK_SIZE = 16; // REDUCED from 32x32 to 16x16 tiles per chunk
+constexpr int CHUNK_SIZE = 128; // CURRENT: 128x128 tiles per chunk (was 16x16)
 constexpr int MAX_ACTIVE_CHUNKS =
-    48; // INCREASED from 32 to 48 for better coverage during camera movement
+    512; // INCREASED from 32 to 128 for better coverage during camera movement
 constexpr float CHUNK_LOAD_DISTANCE =
     2.0f; // INCREASED from 1.2f - larger buffer to prevent missing chunks
           // during camera movement
