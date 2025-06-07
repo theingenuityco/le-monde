@@ -137,6 +137,10 @@ void TileChunk::renderOptimized() {
       CHUNK_SIZE * Coordinate::WorldToScreen(Constants::TILE_SIZE).x,
       CHUNK_SIZE * Coordinate::WorldToScreen(Constants::TILE_SIZE).y};
 
+  // Add a small overlap (0.5 pixels) to prevent gaps
+  screenSize.x += 1.0f;
+  screenSize.y += 1.0f;
+
   Rectangle sourceRec = {0, 0, (float)chunkTexture.width,
                          (float)chunkTexture.height};
   Rectangle destRec = {screenPos.x, screenPos.y, screenSize.x, screenSize.y};

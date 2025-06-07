@@ -13,6 +13,7 @@ int main() {
   world.createBackground();
   world.createTileset();
   world.createInitialSpawner();
+  world.createInitialFlora();
 
   Gui gui(&game);
   gui.createToolbar();

@@ -421,14 +421,33 @@ std::vector<Tile *> ChunkManager::getTilesInRadius(b2Vec2 centerPos,
       static_cast<int>(ceil(radius / (CHUNK_SIZE * Constants::TILE_SIZE.x))) +
       1;
 
+  TraceLog(LOG_DEBUG,
+           "🔍 getTilesInRadius: Searching in %d chunk radius around (%d, %d)",
+           chunkRadius, centerChunk.x, centerChunk.y);
+
+  int chunksChecked = 0;
+  int chunksWithTiles = 0;
+  int tilesFound = 0;
+
   for (int dx = -chunkRadius; dx <= chunkRadius; dx++) {
     for (int dy = -chunkRadius; dy <= chunkRadius; dy++) {
       ChunkCoord chunkCoord = {centerChunk.x + dx, centerChunk.y + dy};
+      chunksChecked++;
+
       TileChunk *chunk = getChunkAt(chunkCoord);
-
-      if (!chunk || !chunk->isGenerated)
+      if (!chunk) {
+        TraceLog(LOG_DEBUG, "   Chunk (%d, %d) not loaded", chunkCoord.x,
+                 chunkCoord.y);
         continue;
+      }
 
+      if (!chunk->isGenerated) {
+        TraceLog(LOG_DEBUG, "   Chunk (%d, %d) not generated yet", chunkCoord.x,
+                 chunkCoord.y);
+        continue;
+      }
+
+      bool foundTilesInChunk = false;
       // Check each tile in chunk for distance
       for (int localX = 0; localX < CHUNK_SIZE; localX++) {
         for (int localY = 0; localY < CHUNK_SIZE; localY++) {
@@ -439,12 +458,23 @@ std::vector<Tile *> ChunkManager::getTilesInRadius(b2Vec2 centerPos,
                                   pow(tileCenter.y - centerPos.y, 2));
             if (distance <= radius) {
               result.push_back(tile);
+              tilesFound++;
+              foundTilesInChunk = true;
             }
           }
         }
       }
+
+      if (foundTilesInChunk) {
+        chunksWithTiles++;
+      }
     }
   }
+
+  TraceLog(LOG_DEBUG, "🔍 getTilesInRadius summary:");
+  TraceLog(LOG_DEBUG, "   Chunks checked: %d", chunksChecked);
+  TraceLog(LOG_DEBUG, "   Chunks with tiles: %d", chunksWithTiles);
+  TraceLog(LOG_DEBUG, "   Total tiles found: %d", tilesFound);
 
   return result;
 }
