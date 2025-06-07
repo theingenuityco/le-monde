@@ -5,6 +5,13 @@
 Wall::Wall(b2Vec2 position, b2Vec2 size)
     : Entity(EntityType::Entity2D), position(position), size(size) {}
 
+Wall::~Wall() {
+  // Clean up physics body to prevent memory leak
+  if (b2Body_IsValid(bodyId)) {
+    b2DestroyBody(bodyId);
+  }
+}
+
 void Wall::ready() {
   auto &game = Game::getInstance();
   b2BodyDef bodyDef = b2DefaultBodyDef();

@@ -1,11 +1,10 @@
 #pragma once
 
-#include <box2d/box2d.h>
+#include "box2d/box2d.h"
 
 namespace Constants {
-// World bounds
-inline constexpr b2Vec2 WORLD_POSITION{-1000.0, -1000.0};
-inline constexpr b2Vec2 WORLD_SIZE{2000.0, 2000.0};
+// Tileset constants
+inline constexpr b2Vec2 TILE_SIZE{8.0, 8.0};
 
 // Family constants
 enum class Family { None, Piki, Aiko };

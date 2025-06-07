@@ -18,7 +18,7 @@ void Toolbar::update() {}
 
 void Toolbar::draw() {
   auto &textureManager = TextureManager::getInstance();
-  pikisTexture = textureManager.getTexture(TextureKey::Spawner);
+  pikisTexture = textureManager.getTexture(Spawner::TEXTURE_KEY);
 
   // Calculate layout first to determine window size
   const float buttonPadding = 4.0f; // Inner padding for buttons

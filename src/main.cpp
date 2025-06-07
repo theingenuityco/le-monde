@@ -9,18 +9,16 @@ int main() {
   Game &game = Game::getInstance();
   TextureManager::getInstance().loadAll();
   game.createPhysicsWorld();
-  World world(&game, Constants::WORLD_POSITION, Constants::WORLD_SIZE);
-  world.createBounds();
+  World world(&game);
   world.createBackground();
+  world.createTileset();
   world.createInitialSpawner();
 
   Gui gui(&game);
   gui.createToolbar();
 
-  // Set initial camera position to world center
-  game.gameCamera->setTarget(
-      Coordinate::WorldToScreen({world.position.x + world.size.x / 2,
-                                 world.position.y + world.size.y / 2}));
+  // Set initial camera position to origin for infinite world
+  game.gameCamera->setTarget(Coordinate::WorldToScreen({0.0f, 0.0f}));
   game.start();
   return 0;
 }

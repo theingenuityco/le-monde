@@ -1,190 +1,171 @@
-# libneatga 🧬
+# libneatga
 
-A modern C++20 implementation of the NEAT (NeuroEvolution of Augmenting Topologies) genetic algorithm for evolving artificial neural networks.
+A C++ library that implements the NEAT (NeuroEvolution of Augmenting Topologies) algorithm for evolving neural networks. It provides basic functionality for creating and evolving neural networks through genetic algorithms.
 
-## 🔬 About NEAT
+NEAT was introduced by Kenneth O. Stanley and Risto Miikkulainen in their 2002 paper "Evolving Neural Networks through Augmenting Topologies" [1]. The algorithm is known for its ability to evolve both the structure and weights of neural networks, starting from simple topologies and gradually adding complexity as needed.
 
-NEAT is a method for evolving artificial neural networks with a genetic algorithm. It was developed by Kenneth O. Stanley and is particularly effective at evolving both the topology and weights of neural networks simultaneously.
+This implementation follows the core principles of NEAT while keeping the implementation simple and maintainable.
 
-### Key Features of NEAT:
-- **Topology Evolution**: Grows networks from simple to complex
-- **Speciation**: Protects innovation through species formation  
-- **Historical Markings**: Enables meaningful crossover of different topologies
-- **Minimal Starting Point**: Begins with simple networks and adds complexity
+[1] Stanley, K. O., & Miikkulainen, R. (2002). [Evolving Neural Networks through Augmenting Topologies](https://nn.cs.utexas.edu/?stanley:ec02). Evolutionary Computation, 10(2), 99-127.
 
-## ✨ Library Features
+## Features
 
-- **Header-Only**: Easy integration into any C++ project
-- **Modern C++20**: Uses latest language features for clean, efficient code
-- **Configurable**: Extensive parameters for customizing evolution
-- **Thread-Safe**: Designed for concurrent evolution processing
-- **Well-Documented**: Comprehensive API documentation and examples
+- **NEAT Implementation**: Full implementation of the NeuroEvolution of Augmenting Topologies algorithm
+- **Dynamic Topology**: Evolves both network structure and weights simultaneously
+- **Species-based Evolution**: Maintains innovation through historical markings and speciation
+- **Configurable Mutations**: Customizable mutation rates and types for weight, node, and connection modifications
+- **Efficient Memory Usage**: Optimized data structures for large populations
+- **Thread-safe Operations**: Safe for use in multi-threaded environments
+- **Modern C++**: Built with C++20 features for optimal performance
 
-## 🛠️ Dependencies
+## Installation
 
-- **C++20** compatible compiler (GCC 10+, Clang 12+, MSVC 2019+)
-- **CMake** (≥3.15) - Build system (for examples and tests)
+### Dependencies
 
-## 🚀 Quick Start
+- CMake (version 3.15 or higher)
+- C++20 compatible compiler
+- raylib (for visualization)
+- Google Test (for testing)
+
+### Building
+
+From the root directory of the project:
+```bash
+cmake --build 
+```
+
+### Testing
+
+From the root directory of the project:
+```bash
+cd build
+ctest . 
+``` 
+
+### Integration
+
+To use libneatga in your project:
+
+1. Add as a subdirectory in your CMake project:
+```cmake
+add_subdirectory(path/to/libneatga)
+```
+
+2. Link against the library:
+```cmake
+target_link_libraries(your_target PRIVATE NeatGa)
+```
+
+## Usage & Examples
 
 ### Basic Usage
+This example demonstrates how to create and evolve a simple neural network that learns to solve a basic problem:
 
 ```cpp
-#include "neat_ga.hpp"
+#include "genetic_algo.hpp"
 
-int main() {
-    // Create NEAT configuration
-    neat::Config config;
-    config.population_size = 100;
-    config.input_size = 3;
-    config.output_size = 1;
-    
-    // Initialize population
-    neat::Population population(config);
-    
-    // Evolution loop
-    for (int generation = 0; generation < 1000; ++generation) {
-        // Evaluate each genome
-        for (auto& genome : population.getGenomes()) {
-            double fitness = evaluateGenome(genome);
-            genome.setFitness(fitness);
-        }
-        
-        // Evolve to next generation
-        population.evolve();
-        
-        std::cout << "Generation " << generation 
-                  << " Best fitness: " << population.getBestFitness() 
-                  << std::endl;
-    }
-    
-    return 0;
-}
+// Create a genetic algorithm with 2 inputs and 1 output
+GeneticAlgorithm ga(2, 1);
+
+// Create a new genome
+Genome* genome = ga.acquireGenome();
+
+// Use the genome's neural network
+// ... your evaluation code ...
+
+// Update fitness and release the genome
+genome->fitness = calculatedFitness;
+ga.releaseGenome(genome);
 ```
 
-### Custom Fitness Evaluation
 
-```cpp
-double evaluateGenome(const neat::Genome& genome) {
-    auto network = genome.createNetwork();
-    
-    double totalError = 0.0;
-    for (const auto& testCase : trainingData) {
-        // Set inputs
-        network.setInputs(testCase.inputs);
-        
-        // Activate network
-        network.activate();
-        
-        // Calculate error
-        auto outputs = network.getOutputs();
-        totalError += calculateError(outputs, testCase.expected);
-    }
-    
-    // Return fitness (higher is better)
-    return 1.0 / (1.0 + totalError);
-}
-```
+## Architecture
 
-## 📁 API Overview
+### System Overview
 
-### Core Classes
+The library implements a genetic algorithm for evolving neural networks, following the NEAT algorithm. The system is organized into several key components that work together to evolve neural network topologies and weights.
 
-- **`neat::Population`** - Manages a population of genomes
-- **`neat::Genome`** - Represents an individual neural network
-- **`neat::Network`** - Phenotype network for evaluation
-- **`neat::Config`** - Configuration parameters for evolution
-- **`neat::Species`** - Groups similar genomes for protection
+### Component Relationships
 
-### Key Methods
+1. **GeneticAlgorithm**
+   The central coordinator that orchestrates the entire evolution process. It maintains the population of genomes, manages species, and controls the evolution cycle. The GeneticAlgorithm delegates specific tasks to other components while maintaining the overall state of the evolution process.
 
-```cpp
-// Population management
-population.evolve();                    // Evolve to next generation
-population.getBestGenome();            // Get highest fitness genome
-population.getAverageFITNESS();       // Population statistics
+2. **Genome**
+   Represents a single neural network's genetic encoding. Genomes are the fundamental units of evolution, containing both the structure (neurons and connections) and the weights of the neural network. They interact with the InnovationTracker to maintain historical markings and with Species for reproduction.
 
-// Genome operations  
-genome.createNetwork();               // Convert to evaluable network
-genome.mutate(config);               // Apply random mutations
-genome.crossover(other, config);     // Breed with another genome
+3. **Species**
+   Acts as a container for similar genomes, implementing the speciation mechanism of NEAT. Species receive genomes from the GeneticAlgorithm, manage their reproduction, and implement fitness sharing. They work closely with the Genome class to determine compatibility and handle reproduction.
 
-// Network evaluation
-network.setInputs(inputs);           // Set input values
-network.activate();                  // Process through network
-network.getOutputs();               // Get output values
-```
+4. **InnovationTracker**
+   Maintains the historical record of network modifications across generations. It's used by both Genome and Species to ensure consistent innovation numbering and proper crossover operations. The tracker is a shared resource that helps maintain the historical markings system.
 
-## ⚙️ Configuration
+### Program Flow
 
-The `neat::Config` class provides extensive customization:
+1. **Initialization Phase**
+   ```
+   GeneticAlgorithm
+   ├── Creates initial population of Genomes
+   ├── Initializes InnovationTracker
+   └── Forms initial Species
+   ```
 
-```cpp
-neat::Config config;
+2. **Evolution Cycle**
+   ```
+   GeneticAlgorithm
+   ├── Evaluation Phase
+   │   ├── Tests each Genome
+   │   └── Updates Species statistics
+   │
+   ├── Selection Phase
+   │   ├── Identifies promising Species
+   │   └── Prepares for reproduction
+   │
+   ├── Reproduction Phase
+   │   ├── Species create new Genomes
+   │   ├── InnovationTracker records changes
+   │   └── New Genomes are assigned to Species
+   │
+   └── Speciation Phase
+       ├── Recalculates Species boundaries
+       └── Reorganizes Genomes into Species
+   ```
 
-// Population settings
-config.population_size = 150;
-config.survival_threshold = 0.2;     // Top 20% survive
+3. **Termination**
+   The evolution process continues until either:
+   - A solution is found
+   - Maximum generations are reached
+   - Population stagnates
 
-// Network structure
-config.input_size = 5;
-config.output_size = 2;
-config.bias_inputs = true;
+### Implementation Details
 
-// Mutation rates
-config.weight_mutation_rate = 0.8;
-config.add_node_rate = 0.03;
-config.add_connection_rate = 0.05;
+1. **Neural Network Structure**
+   - Input layer with bias neuron
+   - Hidden layers (dynamically created)
+   - Output layer
+   - Recurrent connections support
 
-// Speciation
-config.compatibility_threshold = 3.0;
-config.species_target = 10;
-```
+2. **Genetic Operations**
+   - Weight mutations (Gaussian distribution)
+   - Node addition mutations
+   - Connection mutations
+   - Crossover with historical tracking
 
-## 🎯 Use Cases
+3. **Species Management**
+   - Compatibility calculation
+   - Fitness sharing implementation
+   - Stagnation detection
+   - Species culling
 
-- **Game AI**: Evolve controllers for games and simulations
-- **Robotics**: Develop control systems for autonomous agents  
-- **Optimization**: Solve complex optimization problems
-- **Research**: Study evolution of neural network topologies
-- **Art**: Generate creative behaviors and patterns
+4. **Performance Optimizations**
+   - Efficient genome representation
+   - Fast compatibility calculations
+   - Memory-efficient innovation tracking
+   - Thread-safe operations
 
-## 📊 Performance
+## Contributing (WIP)
 
-Benchmarks on modern hardware (Intel i7-10700K):
-- **Small networks** (5 inputs, 2 outputs): ~10,000 evaluations/second
-- **Medium networks** (20 inputs, 10 outputs): ~2,000 evaluations/second  
-- **Large networks** (100 inputs, 50 outputs): ~500 evaluations/second
-
-## 🤝 Contributing
-
-This library is part of the Le Monde project but can be used independently. Contributions welcome!
-
-Areas for contribution:
-- Performance optimizations
-- Additional mutation operators
-- Visualization tools
-- More example problems
-- Documentation improvements
-
-## 📚 References
-
-- Stanley, K. O., & Miikkulainen, R. (2002). **Evolving neural networks through augmenting topologies**. *Evolutionary computation*, 10(2), 99-127.
-- **[NEAT Website](http://www.cs.ucf.edu/~kstanley/neat.html)** - Original research by Kenneth Stanley
-- **[NEAT-Python](https://neat-python.readthedocs.io/)** - Python implementation reference
-
-## 📄 License
-
-This library is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
-
-You are free to use this library in any project, including commercial applications.
-
-## 🔗 Related Projects
-
-- **[Le Monde](../../README.md)** - Evolutionary simulation using this library
-- **[libgame](../libgame/README.md)** - Game development utilities
-
----
-
-**Happy Evolving!** 🧬✨
+Contribution guidelines are under development. This section will be updated with:
+- Basic code style guidelines
+- Testing requirements
+- Development workflow
 

@@ -1,14 +1,18 @@
+#include "entities/tileset.hpp"
 #include "game.hpp"
 
 class World {
 public:
-  b2Vec2 position;
-  b2Vec2 size;
   Game *game;
-  World(Game *game, b2Vec2 position, b2Vec2 size);
+  Tileset *tileset; // Pointer to the tileset
 
-  void createBounds();
+  World(Game *game);
+
   void createBackground();
-  // void createCreatures();
+  void createTileset();
   void createInitialSpawner();
+
+  // Tileset access methods
+  Tile *getTileAtWorldPosition(b2Vec2 worldPos) const;
+  std::vector<Tile *> getTilesInRadius(b2Vec2 centerPos, float radius) const;
 };

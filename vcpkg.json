@@ -21,6 +21,7 @@
       "name": "imgui",
       "version>=": "1.91.9",
       "features": ["glfw-binding", "opengl3-binding"]
-    }
+    },
+    "libnoise"
   ]
 }

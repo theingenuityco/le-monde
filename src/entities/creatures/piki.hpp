@@ -1,6 +1,5 @@
 #pragma once
 #include "creature.hpp"
-#include "texture_manager.hpp"
 
 // class_name Piki
 // extends Creature
@@ -20,7 +19,8 @@
 
 class Piki : public Creature {
 public:
-  static constexpr TextureKey TEXTURE_KEY = TextureKey::Piki;
+  static constexpr const char *TEXTURE_KEY = "Piki";
+
   static Texture2D drawTexture();
   Piki();
   void ready() override;
