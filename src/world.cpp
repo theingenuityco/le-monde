@@ -4,9 +4,12 @@
 #include "entities/creatures/piki.hpp"
 #include "entities/flora/flora.hpp"
 #include "entities/spawner.hpp"
+#include "entities/tiles/tile_dirt.hpp"
+#include "entities/tiles/tile_water.hpp"
 #include "entities/tileset.hpp"
 #include "entities/wall.hpp"
 #include "genetic_algo.hpp"
+#include <random>
 
 World::World(Game *game) : game(game), tileset(nullptr) {}
 
@@ -35,30 +38,66 @@ void World::createInitialFlora() {
     return;
 
   // Wait for chunks to be loaded and generated
-  // First, ensure chunks are loaded around origin
   tileset->update(); // This will trigger chunk loading
 
-  // Search in a larger radius that covers multiple chunks
-  const float searchRadius = 2048.0f; // Doubled the radius for better coverage
+  // Search in a 1000 unit radius around origin
+  const float searchRadius = 1000.0f;
   TraceLog(
       LOG_INFO,
       "🌱 Searching for flora spawn positions in radius %.2f around origin",
       searchRadius);
-  TraceLog(LOG_INFO, "   Tile size: %.2f x %.2f world units",
-           Constants::TILE_SIZE.x, Constants::TILE_SIZE.y);
-  TraceLog(LOG_INFO, "   Search area: %.0f x %.0f world units",
-           searchRadius * 2, searchRadius * 2);
-  TraceLog(LOG_INFO, "   Search area in tiles: %.0f x %.0f tiles",
-           (searchRadius * 2) / Constants::TILE_SIZE.x,
-           (searchRadius * 2) / Constants::TILE_SIZE.y);
 
   // Wait a few frames for chunks to generate
   for (int i = 0; i < 3; i++) {
     tileset->update();
   }
 
-  auto validPositions = Flora::findValidSpawnPositionsNearDirt(
-      tileset, b2Vec2{0, 0}, searchRadius);
+  // Get all tiles in radius
+  auto tilesInRadius = tileset->getTilesInRadius(b2Vec2{0, 0}, searchRadius);
+  std::vector<b2Vec2> validPositions;
+  const float tileSize = Constants::TILE_SIZE.x;
+
+  // Check each tile in radius
+  for (const Tile *tile : tilesInRadius) {
+    // Skip if not a water tile
+    if (!dynamic_cast<const TileWater *>(tile)) {
+      continue;
+    }
+
+    // Get the water tile's position
+    b2Vec2 waterPos = tile->worldPosition;
+
+    // Check adjacent tiles for dirt
+    const b2Vec2 offsets[] = {
+        {tileSize, 0},  // Right
+        {-tileSize, 0}, // Left
+        {0, tileSize},  // Down
+        {0, -tileSize}, // Up
+    };
+
+    // Check each adjacent position
+    for (const auto &offset : offsets) {
+      b2Vec2 neighborPos = b2Add(waterPos, offset);
+
+      // Skip if this position is outside our search radius
+      b2Vec2 toCenter = b2Sub(neighborPos, b2Vec2{0, 0});
+      if (b2Length(toCenter) > searchRadius) {
+        continue;
+      }
+
+      // Check if neighbor is dirt
+      Tile *neighborTile = tileset->getTileAtWorldPosition(neighborPos);
+      if (neighborTile && dynamic_cast<const TileDirt *>(neighborTile)) {
+        // Found a water tile next to dirt - add it as valid spawn position
+        validPositions.push_back(waterPos);
+        TraceLog(LOG_DEBUG,
+                 "🌱 Found valid flora position at (%.2f, %.2f) - water tile "
+                 "adjacent to dirt",
+                 waterPos.x, waterPos.y);
+        break; // No need to check other neighbors
+      }
+    }
+  }
 
   TraceLog(LOG_INFO, "🌱 Found %zu valid flora spawn positions",
            validPositions.size());
@@ -81,8 +120,8 @@ void World::createInitialFlora() {
 
     // Spawn flora at each selected position
     for (const auto &pos : validPositions) {
-      TraceLog(LOG_INFO, "🌱 Spawning flora at (%.2f, %.2f)", pos.x, pos.y);
-      auto flora = std::make_unique<Flora>(pos);
+      TraceLog(LOG_INFO, "🌱 Spawning Naia at (%.2f, %.2f)", pos.x, pos.y);
+      auto flora = std::make_unique<Flora>(pos, Constants::FloralFamily::Naia);
       game->addEntity(std::move(flora));
     }
   } else {

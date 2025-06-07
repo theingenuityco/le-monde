@@ -1,6 +1,7 @@
 #pragma once
 
 #include "box2d/box2d.h"
+#include "raylib.h"
 
 namespace Constants {
 // Tileset constants
@@ -41,12 +42,17 @@ inline constexpr double AIKO_CLOCK_SPEED = 2.0; // in Hz
 // Terrain constants
 inline constexpr b2Vec2 TERRAIN_CELL_SIZE{10.0, 10.0};
 
-// Plant constants
-inline constexpr double PLANT_SIZE = 32.0;
-inline constexpr double PLANT_MAX_HP = 10.0;
-inline constexpr double PLANT_MAX_ENERGY = 100.0;
-inline constexpr double PLANT_CLOCK_SPEED = 1.0; // in Hz
-inline constexpr int PLANT_COLLISION_LAYER = 2;
+// Floral family constants
+enum class FloralFamily { None, Naia };
+
+// Naia constants
+inline constexpr double NAIA_SIZE = 4.0;
+inline constexpr Color NAIA_COLOR = {117, 169, 150, 255}; // #75A996
+
+// Tile colors
+inline constexpr Color TILE_DIRT_COLOR = {117, 96, 80, 255}; // #756050
+inline constexpr Color TILE_DIRT_DARK_SPOT_COLOR = {
+    97, 76, 60, 255}; // 20% darker than base
 
 // Fruit constants
 inline constexpr double FRUIT_SIZE = 8.0;

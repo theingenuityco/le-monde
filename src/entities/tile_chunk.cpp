@@ -76,7 +76,7 @@ void TileChunk::generateChunkTexture() {
 
         // Determine tile color based on type (skip water tiles for performance)
         if (auto dirtTile = dynamic_cast<TileDirt *>(tiles[x][y].get())) {
-          tileColor = {139, 69, 19, 255};
+          tileColor = Constants::TILE_DIRT_COLOR;
         } else if (auto waterTile =
                        dynamic_cast<TileWater *>(tiles[x][y].get())) {
           continue; // Skip water tiles
