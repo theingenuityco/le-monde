@@ -24,6 +24,7 @@ set(SOURCES
     src/entity.cpp
     src/camera.cpp
     src/coordinate.cpp
+    src/debug_draw.cpp
 )
 
 find_package(raylib CONFIG REQUIRED)

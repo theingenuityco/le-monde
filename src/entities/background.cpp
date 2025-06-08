@@ -74,7 +74,7 @@ void Background::drawDebugGrid() {
 
   // Draw grid lines every 100 world units
   float gridSpacing = 100.0f;
-  float lineThickness = Coordinate::PPM * 0.5f;
+  float lineThickness = 0.5f; // Line thickness in world units
   Color gridColor = LIGHTGRAY;
 
   // Draw vertical lines
@@ -83,9 +83,9 @@ void Background::drawDebugGrid() {
 
   for (int gridX = startGridX; gridX <= endGridX; gridX++) {
     float worldX = gridX * gridSpacing;
-    Vector2 startScreen = Coordinate::WorldToScreen({worldX, worldMin.y});
-    Vector2 endScreen = Coordinate::WorldToScreen({worldX, worldMax.y});
-    DrawLineEx(startScreen, endScreen, lineThickness, gridColor);
+    b2Vec2 lineStart = {worldX, worldMin.y};
+    b2Vec2 lineEnd = {worldX, worldMax.y};
+    Coordinate::DrawLineWorld(lineStart, lineEnd, lineThickness, gridColor);
   }
 
   // Draw horizontal lines
@@ -94,9 +94,9 @@ void Background::drawDebugGrid() {
 
   for (int gridY = startGridY; gridY <= endGridY; gridY++) {
     float worldY = gridY * gridSpacing;
-    Vector2 startScreen = Coordinate::WorldToScreen({worldMin.x, worldY});
-    Vector2 endScreen = Coordinate::WorldToScreen({worldMax.x, worldY});
-    DrawLineEx(startScreen, endScreen, lineThickness, gridColor);
+    b2Vec2 lineStart = {worldMin.x, worldY};
+    b2Vec2 lineEnd = {worldMax.x, worldY};
+    Coordinate::DrawLineWorld(lineStart, lineEnd, lineThickness, gridColor);
   }
 }
 

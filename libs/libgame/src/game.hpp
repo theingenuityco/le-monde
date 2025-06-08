@@ -8,8 +8,9 @@
 #include <utility>
 #include <vector>
 
-// Forward declaration
+// Forward declarations
 class GameCamera;
+struct GameDebugDraw;
 
 class Game {
 public:
@@ -36,6 +37,10 @@ public:
   void draw();
   void start();
 
+  // Debug draw control
+  void toggleDebugDraw() { debugDrawEnabled = !debugDrawEnabled; }
+  bool isDebugDrawEnabled() const { return debugDrawEnabled; }
+
 private:
   Game();  // Make constructor private
   ~Game(); // Make destructor private
@@ -47,4 +52,9 @@ private:
   // Deferred removal system
   std::vector<std::pair<EntityType, int>> entitiesToRemove;
   void processDeferredRemovals();
+
+  // Debug draw
+  std::unique_ptr<GameDebugDraw> debugDraw;
+  bool debugDrawEnabled{true}; // Enable by default to see debug draw
+  b2DebugDraw debugDrawDef{};
 };

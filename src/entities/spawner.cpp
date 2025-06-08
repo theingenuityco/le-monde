@@ -1,20 +1,27 @@
 #include "spawner.hpp"
+#include "coordinate.hpp"
 #include "entities/creatures/creature.hpp"
 #include "entities/creatures/piki.hpp"
 #include "game.hpp"
 #include "texture_manager.hpp"
 
 Texture2D Spawner::drawTexture() {
-  float size = Constants::SPAWNER_SIZE * Coordinate::PPM;
-  Image image = GenImageColor(size, size, BLANK);
-  ImageDrawCircle(&image, size / 2, size / 2, size / 2, DARKGRAY);
+  const int TEXTURE_SIZE = 128; // Fixed texture size in pixels
+  Image image = GenImageColor(TEXTURE_SIZE, TEXTURE_SIZE, BLANK);
+  ImageDrawCircle(&image, TEXTURE_SIZE / 2, TEXTURE_SIZE / 2, TEXTURE_SIZE / 2,
+                  DARKGRAY);
 
   Texture2D spawnerTexture = LoadTextureFromImage(image);
   UnloadImage(image);
   return spawnerTexture;
 }
 
-Spawner::Spawner() : Entity(EntityType::Entity2D) {}
+Spawner::Spawner(b2Vec2 position, float size)
+    : Entity(EntityType::Entity2D), worldPosition(position), areaSize(size) {
+  float worldSize = Constants::SPAWNER_SIZE; // Use world units directly
+  spawnArea = {position.x - worldSize / 2, position.y - worldSize / 2,
+               worldSize, worldSize};
+}
 
 Spawner::~Spawner() {
   // Clean up physics body to prevent memory leak
@@ -31,12 +38,12 @@ void Spawner::readyBody() {
   auto &game = Game::getInstance();
   b2BodyDef bodyDef = b2DefaultBodyDef();
   bodyDef.type = b2_staticBody;
-  bodyDef.position = position;
+  bodyDef.position = worldPosition;
   bodyDef.rotation = rotation;
   bodyId = b2CreateBody(game.physicsWorldId, &bodyDef);
 
   b2Circle circle;
-  circle.radius = size / 2;
+  circle.radius = areaSize / 2;
   circle.center = (b2Vec2){0, 0};
   b2ShapeDef shapeDef = b2DefaultShapeDef();
   shapeDef.density = 1.0f;
@@ -47,23 +54,12 @@ void Spawner::readyBody() {
 }
 
 void Spawner::draw() {
-  auto &textureManager = TextureManager::getInstance();
-  Texture2D &spawnerTexture = textureManager.getTexture(Spawner::TEXTURE_KEY);
-  b2Vec2 worldPosition = b2Body_GetPosition(bodyId);
-  b2Rot rotation = b2Body_GetRotation(bodyId);
-  float angle = b2Rot_GetAngle(rotation);
-  Vector2 position = Coordinate::WorldToScreen(worldPosition);
+  // Draw spawner area boundary using world coordinates
+  Coordinate::DrawCircleWorld(worldPosition, areaSize / 2.0f,
+                              ColorAlpha(GREEN, 0.3f));
 
-  // Offset position to center the texture instead of drawing from top-left
-  // corner
-  Vector2 centeredPosition = {position.x - spawnerTexture.width / 2.0f,
-                              position.y - spawnerTexture.height / 2.0f};
-
-  DrawTextureEx(spawnerTexture, centeredPosition, angle, 1.0f, WHITE);
-
-  // Draw circular boundary for spawn area
-  float boundaryRadius = Coordinate::WorldToScreen(areaSize / 2);
-  DrawCircleLines(position.x, position.y, boundaryRadius, GRAY);
+  // Draw center marker
+  Coordinate::DrawCircleWorld(worldPosition, 0.1f, GREEN);
 }
 
 void Spawner::update() { updateSpawnWaitTime(); }
@@ -93,12 +89,12 @@ void Spawner::spawn() {
   // Add buffer zone: spawn from spawner radius + piki radius + small buffer to
   // area radius
   float minSpawnRadius =
-      (size / 2) + (Constants::PIKI_SIZE / 2) + 5.0f; // 5 unit buffer
+      (areaSize / 2) + (Constants::PIKI_SIZE / 2) + 5.0f; // 5 unit buffer
   std::uniform_real_distribution<> dis2(minSpawnRadius, areaSize / 2);
   float randomAngle = dis(gen);
   float randomRadius = dis2(gen);
   piki->spawnPosition =
-      position + b2Vec2{cos(randomAngle), sin(randomAngle)} * randomRadius;
+      worldPosition + b2Vec2{cos(randomAngle), sin(randomAngle)} * randomRadius;
   piki->spawnRotation = b2MakeRot(randomAngle);
 
   if (!GAManager::getInstance().hasFamily(family)) {

@@ -1,5 +1,6 @@
 #include "game.hpp"
 #include "camera.hpp"
+#include "debug_draw.hpp"
 #include "imgui.h" // Need this for ImGui functions
 #include "rlImGui.h"
 
@@ -12,6 +13,16 @@ Game::Game()
   SetWindowState(FLAG_WINDOW_MAXIMIZED);
   gameCamera = new GameCamera();
   createPhysicsWorld();
+
+  // Setup debug draw
+  debugDraw = std::make_unique<GameDebugDraw>();
+  debugDrawDef = debugDraw->CreateDebugDraw();
+
+  // Enable debug draw by default
+  debugDrawEnabled = true;
+
+  TraceLog(LOG_INFO, "🔧 Debug draw setup completed: enabled=%d, context=%p",
+           debugDrawEnabled, debugDrawDef.context);
 
   // Setup rlImGui with dark theme
   rlImGuiSetup(true);
@@ -93,19 +104,73 @@ void Game::draw() {
   ClearBackground(BLACK);
 
   BeginMode2D(gameCamera->camera);
+
+  // Push world coordinate transformation matrix
+  Coordinate::PushWorldMatrix();
+
+  // Draw all 2D entities using world coordinates
   for (auto &[id, entity] : entities2d) {
     entity->draw();
   }
+
+  // Draw physics debug if enabled
+  if (debugDrawEnabled && b2World_IsValid(physicsWorldId)) {
+    TraceLog(LOG_INFO, "🔧 Debug draw enabled, calling b2World_Draw...");
+
+    // Check if there are any bodies in the world
+    b2Counters counters = b2World_GetCounters(physicsWorldId);
+    TraceLog(LOG_INFO,
+             "   Physics world stats: bodies=%d, shapes=%d, contacts=%d",
+             counters.bodyCount, counters.shapeCount, counters.contactCount);
+
+    b2World_Draw(physicsWorldId, &debugDrawDef);
+    TraceLog(LOG_INFO, "🔧 b2World_Draw completed");
+  } else {
+    static int logCount = 0;
+    if (logCount < 5) {
+      TraceLog(LOG_INFO, "🔧 Debug draw skipped: enabled=%d, worldValid=%d",
+               debugDrawEnabled, b2World_IsValid(physicsWorldId));
+      logCount++;
+    }
+  }
+
+  // Pop world coordinate transformation matrix
+  Coordinate::PopWorldMatrix();
+
   EndMode2D();
 
   // Start rlImGui frame
   rlImGuiBegin();
+
   // Draw GUI entities (which now use ImGui)
   for (auto &[id, entity] : entitiesGui) {
     entity->draw();
   }
-  // Show ImGui demo window
-  // ImGui::ShowDemoWindow();
+
+  // Draw debug controls
+  if (ImGui::Begin("Debug")) {
+    if (ImGui::Checkbox("Show Physics Debug", &debugDrawEnabled)) {
+      // Toggle was clicked
+    }
+
+    // Show physics world information
+    ImGui::Separator();
+    ImGui::Text("Physics World Info:");
+    ImGui::Text("World Valid: %s",
+                b2World_IsValid(physicsWorldId) ? "Yes" : "No");
+
+    if (b2World_IsValid(physicsWorldId)) {
+      b2Counters counters = b2World_GetCounters(physicsWorldId);
+      ImGui::Text("Bodies: %d", counters.bodyCount);
+      ImGui::Text("Shapes: %d", counters.shapeCount);
+      ImGui::Text("Contacts: %d", counters.contactCount);
+      ImGui::Text("Joints: %d", counters.jointCount);
+      ImGui::Text("Islands: %d", counters.islandCount);
+    }
+
+    ImGui::Text("Debug Draw Enabled: %s", debugDrawEnabled ? "Yes" : "No");
+    ImGui::End();
+  }
 
   // End rlImGui frame before 2D drawing
   rlImGuiEnd();

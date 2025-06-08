@@ -131,22 +131,16 @@ void TileChunk::renderOptimized() {
     return;
   }
 
-  // Draw single chunk texture (1 draw call vs 256+ individual tiles)
-  Vector2 screenPos = Coordinate::WorldToScreen(worldPosition);
-  Vector2 screenSize = {
-      CHUNK_SIZE * Coordinate::WorldToScreen(Constants::TILE_SIZE).x,
-      CHUNK_SIZE * Coordinate::WorldToScreen(Constants::TILE_SIZE).y};
-
-  // Add a small overlap (0.5 pixels) to prevent gaps
-  screenSize.x += 1.0f;
-  screenSize.y += 1.0f;
+  // Draw single chunk texture using world coordinates
+  b2Vec2 chunkWorldSize = {CHUNK_SIZE * Constants::TILE_SIZE.x,
+                           CHUNK_SIZE * Constants::TILE_SIZE.y};
 
   Rectangle sourceRec = {0, 0, (float)chunkTexture.width,
                          (float)chunkTexture.height};
-  Rectangle destRec = {screenPos.x, screenPos.y, screenSize.x, screenSize.y};
   Vector2 origin = {0, 0};
 
-  DrawTexturePro(chunkTexture, sourceRec, destRec, origin, 0.0f, WHITE);
+  Coordinate::DrawTextureProWorld(chunkTexture, sourceRec, worldPosition,
+                                  chunkWorldSize, origin, 0.0f, WHITE);
 
   lastAccessTime = GetTime();
   isDirty = false;
@@ -223,7 +217,7 @@ void TileChunk::render() {
     }
   }
 
-  // Render tiles grouped by texture
+  // Render tiles grouped by texture using world coordinates
   auto &textureManager = TextureManager::getInstance();
 
   for (const auto &[textureKey, tilesToRender] : tilesByTexture) {
@@ -231,17 +225,13 @@ void TileChunk::render() {
       continue;
 
     Texture2D &texture = textureManager.getTexture(textureKey);
-
     Rectangle sourceRec = {0, 0, (float)texture.width, (float)texture.height};
     Vector2 origin = {0, 0};
 
     for (Tile *tile : tilesToRender) {
-      Vector2 screenPos = Coordinate::WorldToScreen(tile->worldPosition);
-      Vector2 screenSize = Coordinate::WorldToScreen(Constants::TILE_SIZE);
-
-      Rectangle destRec = {screenPos.x, screenPos.y, screenSize.x,
-                           screenSize.y};
-      DrawTexturePro(texture, sourceRec, destRec, origin, 0.0f, WHITE);
+      Coordinate::DrawTextureProWorld(texture, sourceRec, tile->worldPosition,
+                                      Constants::TILE_SIZE, origin, 0.0f,
+                                      WHITE);
     }
   }
 
@@ -346,8 +336,8 @@ void TileChunk::generateCompoundPhysicsBody() {
   // For performance, use individual static bodies positioned correctly
   b2ShapeDef shapeDef = b2DefaultShapeDef();
   shapeDef.density = 1.0f;
-  shapeDef.material.friction = 0.7f;    // Dirt-like friction
-  shapeDef.material.restitution = 0.1f; // Low bounce
+  shapeDef.material.friction = 0.7f; // Dirt-like friction
+  // shapeDef.material.restitution = 0.1f; // Low bounce
 
   for (const auto &[localX, localY] : dirtTilePositions) {
     Tile *tile = tiles[localX][localY].get();

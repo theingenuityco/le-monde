@@ -152,6 +152,24 @@ void Tileset::initializeTile(int x, int y, std::unique_ptr<Tile> &tilePtr) {
   b2Vec2 tileWorldPos = gridToWorld(x, y);
   b2Vec2 gridPos = {static_cast<float>(x), static_cast<float>(y)};
 
+  // Debug mode: create simple world with only one dirt tile at origin
+  if (debugMode) {
+    TraceLog(LOG_DEBUG,
+             "🧪 Debug mode: Creating tile at grid(%d,%d) world(%.1f,%.1f)", x,
+             y, tileWorldPos.x, tileWorldPos.y);
+
+    // Only create dirt tile at origin (0,0), everything else is water
+    if (x == 0 && y == 0) {
+      TraceLog(LOG_INFO, "🧪 Creating DEBUG dirt tile at origin (0,0)");
+      tilePtr = std::make_unique<TileDirt>(tileWorldPos, gridPos);
+    } else {
+      // Create water tiles for everything else to provide contrast
+      tilePtr = std::make_unique<TileWater>(tileWorldPos, gridPos);
+    }
+    return;
+  }
+
+  // Normal complex terrain generation below...
   // Multi-octave Perlin noise for natural terrain generation
   float worldX = static_cast<float>(x);
   float worldY = static_cast<float>(y);

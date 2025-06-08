@@ -47,3 +47,9 @@ Texture2D TileDirt::drawTexture() {
   UnloadImage(image);
   return dirtTexture;
 }
+
+void TileDirt::draw() {
+  // Draw dirt tile using world coordinates
+  Coordinate::DrawRectangleWorld(worldPosition, Constants::TILE_SIZE,
+                                 Constants::TILE_DIRT_COLOR);
+}

@@ -25,12 +25,13 @@ void World::createTileset() {
 }
 
 void World::createInitialSpawner() {
-  Spawner *spawner = new Spawner();
-  // For infinite worlds, spawn at origin (0,0)
-  spawner->position = (b2Vec2){0.0f, 0.0f};
+  // For infinite worlds, spawn at origin (0,0) with default area size
+  b2Vec2 spawnPosition = {0.0f, 0.0f};
+  auto spawner =
+      std::make_unique<Spawner>(spawnPosition, Constants::SPAWNER_AREA_SIZE);
   spawner->rotation = b2MakeRot(0);
   spawner->family = Constants::Family::Piki;
-  game->addEntity(std::unique_ptr<Spawner>(spawner));
+  game->addEntity(std::move(spawner));
 }
 
 void World::createInitialFlora() {
@@ -127,6 +128,24 @@ void World::createInitialFlora() {
   } else {
     TraceLog(LOG_WARNING, "⚠️ No valid positions found for flora spawning!");
   }
+}
+
+void World::createDummyWorld() {
+  TraceLog(LOG_INFO, "🧪 Creating dummy world with single dirt tile at origin");
+
+  if (!tileset) {
+    TraceLog(LOG_ERROR, "❌ Tileset is null - cannot create dummy world");
+    return;
+  }
+
+  // Enable debug mode on the tileset for simple terrain generation
+  tileset->setDebugMode(true);
+
+  TraceLog(LOG_INFO, "🧪 Debug mode enabled - tileset will generate single "
+                     "dirt tile at origin");
+  TraceLog(
+      LOG_INFO,
+      "🧪 Dummy world setup complete - tiles will be generated as chunks load");
 }
 
 Tile *World::getTileAtWorldPosition(b2Vec2 worldPos) const {

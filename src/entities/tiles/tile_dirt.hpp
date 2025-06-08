@@ -13,4 +13,7 @@ public:
 
   // Static function to generate dirt texture (similar to Spawner::drawTexture)
   static Texture2D drawTexture();
+
+  // Override draw method to use world coordinates
+  void draw() override;
 };

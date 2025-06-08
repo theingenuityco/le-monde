@@ -12,6 +12,8 @@ public:
   void createTileset();
   void createInitialSpawner();
   void createInitialFlora(); // New method to create flora
+  void
+  createDummyWorld(); // New method for debugging - creates only one dirt tile
 
   // Tileset access methods
   Tile *getTileAtWorldPosition(b2Vec2 worldPos) const;

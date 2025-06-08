@@ -3,7 +3,8 @@
 #include "imgui.h"
 
 float GameCamera::MIN_ZOOM = 0.5f / Coordinate::PPM;
-float GameCamera::MAX_ZOOM = 10.0f / Coordinate::PPM;
+// float GameCamera::MAX_ZOOM = 10.0f / Coordinate::PPM;
+float GameCamera::MAX_ZOOM = 1.0f;
 
 GameCamera::GameCamera() {
   camera = {0};

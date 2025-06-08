@@ -25,7 +25,7 @@ inline constexpr double PIKI_MAX_TORQUE = 250.0;
 inline constexpr double PIKI_MAX_TURN_SPEED = 10.0;
 inline constexpr double PIKI_VISION_RANGE = 1000.0;
 inline constexpr double PIKI_VISION_ANGLE = 180.0; // in degrees
-inline constexpr double PIKI_SIZE = 10.0;
+inline constexpr double PIKI_SIZE = 20.0;
 inline constexpr double PIKI_CLOCK_SPEED = 10.0; // in Hz
 
 // Aiko constants
@@ -50,9 +50,12 @@ inline constexpr double NAIA_SIZE = 4.0;
 inline constexpr Color NAIA_COLOR = {117, 169, 150, 255}; // #75A996
 
 // Tile colors
-inline constexpr Color TILE_DIRT_COLOR = {117, 96, 80, 255}; // #756050
+inline constexpr Color TILE_DIRT_COLOR = {117, 96, 80,
+                                          255}; // #756050 - Fixed alpha
 inline constexpr Color TILE_DIRT_DARK_SPOT_COLOR = {
     97, 76, 60, 255}; // 20% darker than base
+inline constexpr Color TILE_WATER_COLOR = {64, 164, 223,
+                                           255}; // #40A4DF - Blue water color
 
 // Fruit constants
 inline constexpr double FRUIT_SIZE = 8.0;

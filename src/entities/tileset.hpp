@@ -24,6 +24,9 @@ private:
   // Perlin noise generator for terrain generation
   noise::module::Perlin noiseGenerator;
 
+  // Debug mode for simple world generation
+  bool debugMode = false;
+
 public:
   Tileset();
   ~Tileset() = default;
@@ -31,6 +34,10 @@ public:
   void ready() override;
   void update() override;
   void draw() override;
+
+  // Debug mode control
+  void setDebugMode(bool enabled) { debugMode = enabled; }
+  bool isDebugMode() const { return debugMode; }
 
   // Tile access methods (now delegated to chunk manager)
   Tile *getTileAt(int gridX, int gridY) const;

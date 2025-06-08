@@ -23,11 +23,6 @@ void Wall::ready() {
   b2CreatePolygonShape(bodyId, &shapeDef, &box);
 }
 
-void Wall::draw() {
-  Vector2 screenPos = Coordinate::WorldToScreen(position);
-  Vector2 screenSize = Coordinate::WorldToScreen(size);
-  DrawRectangle(screenPos.x, screenPos.y, screenSize.x, screenSize.y,
-                LIGHTGRAY);
-}
+void Wall::draw() { Coordinate::DrawRectangleWorld(position, size, LIGHTGRAY); }
 
 void Wall::update() {}

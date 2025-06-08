@@ -40,45 +40,10 @@ void Tile::update() {
 
 void Tile::draw() {
   // Empty - rendering is handled centrally by the tileset
-  if (showDebug) {
-    drawDebug();
-  }
 }
 
 void Tile::drawDebug() {
-  if (!hasPhysics)
-    return;
-
-  // Draw tile bounds (top-left based)
-  Vector2 screenPos = Coordinate::WorldToScreen(worldPosition);
-  Vector2 screenSize = Coordinate::WorldToScreen(getPhysicsSize());
-  DrawRectangleLines(screenPos.x, screenPos.y, screenSize.x, screenSize.y, RED);
-
-  // Draw physics center point
-  Vector2 screenCenter = Coordinate::WorldToScreen(getPhysicsCenter());
-  DrawCircle(screenCenter.x, screenCenter.y, 2, YELLOW);
-
-  // Draw physics body position from Box2D
-  if (b2Body_IsValid(physicsBodyId)) {
-    b2Vec2 actualPos = b2Body_GetPosition(physicsBodyId);
-    Vector2 screenActualPos = Coordinate::WorldToScreen(actualPos);
-    DrawCircle(screenActualPos.x, screenActualPos.y, 3, GREEN);
-
-    // Draw line between expected and actual if they differ
-    float deltaX = abs(screenCenter.x - screenActualPos.x);
-    float deltaY = abs(screenCenter.y - screenActualPos.y);
-    if (deltaX > 1.0f || deltaY > 1.0f) {
-      DrawLineEx(screenCenter, screenActualPos, 1, RED);
-    }
-  }
-
-  // Draw half-size indicators
-  b2Vec2 halfSize = getPhysicsHalfSize();
-  Vector2 screenHalfSize = Coordinate::WorldToScreen(halfSize);
-  DrawLineEx({screenCenter.x - screenHalfSize.x, screenCenter.y},
-             {screenCenter.x + screenHalfSize.x, screenCenter.y}, 1, BLUE);
-  DrawLineEx({screenCenter.x, screenCenter.y - screenHalfSize.y},
-             {screenCenter.x, screenCenter.y + screenHalfSize.y}, 1, BLUE);
+  // Empty - debug drawing is now handled by Box2D's debug draw system
 }
 
 // Physics methods implementation
@@ -103,8 +68,8 @@ void Tile::createPhysicsBody() {
 
   b2ShapeDef shapeDef = b2DefaultShapeDef();
   shapeDef.density = 1.0f;
-  shapeDef.material.friction = 0.7f;    // Dirt-like friction
-  shapeDef.material.restitution = 0.1f; // Low bounce
+  shapeDef.material.friction = 0.7f; // Dirt-like friction
+  // shapeDef.material.restitution = 0.1f; // Low bounce
 
   b2CreatePolygonShape(physicsBodyId, &shapeDef, &box);
   hasPhysics = true;
@@ -173,9 +138,14 @@ b2Vec2 Tile::getCenter() const {
 }
 
 Vector2 Tile::getScreenPosition() const {
+  // Legacy function - kept for backward compatibility
+  // New code should use worldPosition directly with world coordinate drawing
   return Coordinate::WorldToScreen(worldPosition);
 }
 
 Vector2 Tile::getScreenSize() const {
+  // Legacy function - kept for backward compatibility
+  // New code should use Constants::TILE_SIZE directly with world coordinate
+  // drawing
   return Coordinate::WorldToScreen(Constants::TILE_SIZE);
 }

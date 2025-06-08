@@ -58,3 +58,9 @@ Texture2D TileWater::drawTexture() {
   UnloadImage(image);
   return waterTexture;
 }
+
+void TileWater::draw() {
+  // Draw water tile using world coordinates
+  Coordinate::DrawRectangleWorld(worldPosition, Constants::TILE_SIZE,
+                                 Constants::TILE_WATER_COLOR);
+}

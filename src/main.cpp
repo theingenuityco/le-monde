@@ -12,14 +12,21 @@ int main() {
   World world(&game);
   world.createBackground();
   world.createTileset();
-  world.createInitialSpawner();
-  world.createInitialFlora();
+
+  // Use dummy world for debugging instead of complex terrain generation
+  world.createDummyWorld();
+
+  // Comment out the complex world generation for debugging
+  // world.createInitialSpawner();
+  // world.createInitialFlora();
 
   Gui gui(&game);
   gui.createToolbar();
 
   // Set initial camera position to origin for infinite world
-  game.gameCamera->setTarget(Coordinate::WorldToScreen({0.0f, 0.0f}));
+  // Note: Camera target is in screen coordinates, world position (0,0) maps to
+  // screen (0,0)
+  game.gameCamera->setTarget({0.0f, 0.0f});
   game.start();
   return 0;
 }

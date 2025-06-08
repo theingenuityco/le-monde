@@ -46,21 +46,13 @@ void Flora::update() {
 }
 
 void Flora::draw() {
-  if (!b2Body_IsValid(bodyId))
-    return;
-
-  b2Vec2 worldPosition = b2Body_GetPosition(bodyId);
-  Vector2 screenPos = Coordinate::WorldToScreen(worldPosition);
-
-  switch (family) {
-  case Constants::FloralFamily::None:
-    // Do nothing for None case
-    break;
-  case Constants::FloralFamily::Naia:
-    // Naia is rendered using the constant color
-    DrawCircleV(screenPos, (Constants::NAIA_SIZE / 2.0f) * Coordinate::PPM,
-                Constants::NAIA_COLOR);
-    break;
+  if (family == Constants::FloralFamily::Naia) {
+    // Get current world position from physics body
+    b2Vec2 currentWorldPosition = getPosition();
+    // Draw naia flora using world coordinates
+    Coordinate::DrawCircleWorld(currentWorldPosition,
+                                Constants::NAIA_SIZE / 2.0f,
+                                Constants::NAIA_COLOR);
   }
 }
 

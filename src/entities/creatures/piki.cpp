@@ -8,36 +8,40 @@
 Texture2D Piki::drawTexture() {
   double size = Constants::PIKI_SIZE;
   auto &textureManager = TextureManager::getInstance();
-  // Calculate the total length of the Piki (head + body + tail)
+
+  // Use fixed texture size for better quality and consistency
+  const int TEXTURE_SIZE = 256; // Fixed size in pixels
+  const int TEXTURE_HEIGHT = 128;
+
+  // Calculate the total length of the Piki (head + body + tail) in texture
+  // units
   double headRadius = size * 0.25f;
   double bodyRadius = size * 0.15f;
   double tailRadius = size * 0.1f;
   double totalLength = (2 * headRadius) + (2 * bodyRadius) + (2 * tailRadius);
 
-  // Create image size based on Piki's total length in screen coordinates
-  int textureWidth = (int)(totalLength * Coordinate::PPM);
-  int textureHeight = (int)(size * Coordinate::PPM); // Height based on size
-  Image pikiImage = GenImageColor(textureWidth, textureHeight, BLANK);
+  // Scale to fit texture
+  double scale = TEXTURE_SIZE / totalLength;
 
-  // Calculate positions relative to the new texture size
+  Image pikiImage = GenImageColor(TEXTURE_SIZE, TEXTURE_HEIGHT, BLANK);
+
+  // Calculate positions relative to the texture size
   double centerX =
-      textureWidth - headRadius * Coordinate::PPM; // Head at the right side
-  double centerY = textureHeight / 2.0f;
+      TEXTURE_SIZE - (headRadius * scale); // Head at the right side
+  double centerY = TEXTURE_HEIGHT / 2.0f;
 
   // Draw the body parts from right to left
-  ImageDrawCircle(&pikiImage, centerX, centerY, headRadius * Coordinate::PPM,
+  ImageDrawCircle(&pikiImage, centerX, centerY, headRadius * scale,
                   BLUE); // Head
+  ImageDrawCircle(&pikiImage, centerX - (headRadius + bodyRadius) * scale,
+                  centerY, bodyRadius * scale, BLUE); // Body
   ImageDrawCircle(&pikiImage,
-                  centerX - (headRadius + bodyRadius) * Coordinate::PPM,
-                  centerY, bodyRadius * Coordinate::PPM, BLUE); // Body
-  ImageDrawCircle(&pikiImage,
-                  centerX - (headRadius + 2 * bodyRadius + tailRadius) *
-                                Coordinate::PPM,
-                  centerY, tailRadius * Coordinate::PPM, BLUE); // Tail
+                  centerX - (headRadius + 2 * bodyRadius + tailRadius) * scale,
+                  centerY, tailRadius * scale, BLUE); // Tail
 
   // Draw eyes
-  double eyeRadius = headRadius * 0.4f * Coordinate::PPM;
-  double eyeDistance = headRadius * 0.9f * Coordinate::PPM;
+  double eyeRadius = headRadius * 0.4f * scale;
+  double eyeDistance = headRadius * 0.9f * scale;
   double eyeAngleOffset = M_PI / 3.0f;
 
   // Calculate eye positions
@@ -134,19 +138,20 @@ void Piki::draw() {
     b2Vec2 worldPosition = b2Body_GetPosition(bodyId);
     b2Rot rotation = b2Body_GetRotation(bodyId);
     double angle = b2Rot_GetAngle(rotation);
-    Vector2 position = Coordinate::WorldToScreen(worldPosition);
 
-    // Calculate the size based on the creature's size
-    double size = this->size * Coordinate::PPM;
+    // Calculate the world size
+    b2Vec2 worldSize = {(float)this->size, (float)this->size};
 
-    // Draw the entire Piki texture
-    DrawTexturePro(pikiTexture,
-                   {0, 0, (float)pikiTexture.width, (float)pikiTexture.height},
-                   {(float)(position.x - size / 2),
-                    (float)(position.y - size / 2), (float)size, (float)size},
-                   {(float)(size / 2), (float)(size / 2)},
-                   angle * RAD2DEG, // Convert radians to degrees
-                   WHITE);
+    // Draw using world coordinates
+    Rectangle sourceRec = {0, 0, (float)pikiTexture.width,
+                           (float)pikiTexture.height};
+    Vector2 origin = {worldSize.x / 2,
+                      worldSize.y / 2}; // Center origin for rotation
+
+    Coordinate::DrawTextureProWorld(
+        pikiTexture, sourceRec,
+        {worldPosition.x - worldSize.x / 2, worldPosition.y - worldSize.y / 2},
+        worldSize, origin, angle * RAD2DEG, WHITE);
   }
 }
 
