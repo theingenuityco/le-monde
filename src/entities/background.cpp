@@ -20,9 +20,9 @@ void Background::ready() {}
 void Background::update() {}
 
 void Background::drawBaseBackground() {
-  // For infinite worlds, fill the entire screen with background color
-  Color backgroundColor = {40, 45, 50, 255}; // Dark blue-gray
-  DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), backgroundColor);
+  // Background rectangle removed - let Raylib's default background show through
+  // Color backgroundColor = {40, 45, 50, 255}; // Dark blue-gray
+  // DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), backgroundColor);
 }
 
 void Background::drawPatterns() {
@@ -57,14 +57,11 @@ void Background::drawDebugGrid() {
   }
 
   // Convert screen coordinates to world coordinates
-  b2Vec2 cameraWorldPos = {
-      static_cast<float>((screenTarget.x) / Coordinate::PPM),
-      static_cast<float>((screenTarget.y) / Coordinate::PPM)};
+  b2Vec2 cameraWorldPos = Coordinate::ScreenToWorld(screenTarget);
 
   // Calculate view size in world units
-  b2Vec2 viewSize = {
-      static_cast<float>((GetScreenWidth() / zoom) / Coordinate::PPM),
-      static_cast<float>((GetScreenHeight() / zoom) / Coordinate::PPM)};
+  b2Vec2 viewSize = {Coordinate::ScreenToWorld(GetScreenWidth() / zoom),
+                     Coordinate::ScreenToWorld(GetScreenHeight() / zoom)};
 
   // Calculate visible world area
   b2Vec2 worldMin = {cameraWorldPos.x - viewSize.x / 2,

@@ -51,28 +51,11 @@ void Tileset::update() {
     }
 
     // Convert screen coordinates to world coordinates
-    b2Vec2 cameraWorldPos = {
-        static_cast<float>((screenTarget.x) / Coordinate::PPM),
-        static_cast<float>((screenTarget.y) / Coordinate::PPM)};
+    b2Vec2 cameraWorldPos = Coordinate::ScreenToWorld(screenTarget);
 
     // Calculate view size in world units based on screen size and zoom
-    b2Vec2 viewSize = {
-        static_cast<float>((GetScreenWidth() / zoom) / Coordinate::PPM),
-        static_cast<float>((GetScreenHeight() / zoom) / Coordinate::PPM)};
-
-    // Debug logging for first few updates
-    static int updateCount = 0;
-    updateCount++;
-    if (updateCount <= 3) {
-      TraceLog(LOG_INFO, "🎯 Tileset Update #%d:", updateCount);
-      TraceLog(LOG_INFO, "   Screen target: (%.2f, %.2f)", screenTarget.x,
-               screenTarget.y);
-      TraceLog(LOG_INFO, "   Camera world pos: (%.2f, %.2f)", cameraWorldPos.x,
-               cameraWorldPos.y);
-      TraceLog(LOG_INFO, "   Zoom: %.6f", zoom);
-      TraceLog(LOG_INFO, "   View size (world): (%.2f, %.2f)", viewSize.x,
-               viewSize.y);
-    }
+    b2Vec2 viewSize = {Coordinate::ScreenToWorld(GetScreenWidth() / zoom),
+                       Coordinate::ScreenToWorld(GetScreenHeight() / zoom)};
 
     // Update chunk manager
     chunkManager->update(cameraWorldPos, viewSize, zoom);
@@ -96,14 +79,11 @@ void Tileset::draw() {
     }
 
     // Convert screen coordinates to world coordinates
-    b2Vec2 cameraWorldPos = {
-        static_cast<float>((screenTarget.x) / Coordinate::PPM),
-        static_cast<float>((screenTarget.y) / Coordinate::PPM)};
+    b2Vec2 cameraWorldPos = Coordinate::ScreenToWorld(screenTarget);
 
     // Calculate view size in world units based on screen size and zoom
-    b2Vec2 viewSize = {
-        static_cast<float>((GetScreenWidth() / zoom) / Coordinate::PPM),
-        static_cast<float>((GetScreenHeight() / zoom) / Coordinate::PPM)};
+    b2Vec2 viewSize = {Coordinate::ScreenToWorld(GetScreenWidth() / zoom),
+                       Coordinate::ScreenToWorld(GetScreenHeight() / zoom)};
 
     // Render using chunk manager
     chunkManager->render(cameraWorldPos, viewSize, zoom);

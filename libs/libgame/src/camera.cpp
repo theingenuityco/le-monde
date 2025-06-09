@@ -2,9 +2,8 @@
 #include "coordinate.hpp"
 #include "imgui.h"
 
-float GameCamera::MIN_ZOOM = 0.5f / Coordinate::PPM;
-// float GameCamera::MAX_ZOOM = 10.0f / Coordinate::PPM;
-float GameCamera::MAX_ZOOM = 1.0f;
+float GameCamera::MIN_ZOOM = 0.1f;
+float GameCamera::MAX_ZOOM = 10.0f;
 
 GameCamera::GameCamera() {
   camera = {0};
@@ -13,8 +12,8 @@ GameCamera::GameCamera() {
   camera.offset = (Vector2){400, 300};
   camera.rotation = 0.0f;
 
-  // Set initial zoom to match PPM scale (1 meter = PPM pixels)
-  camera.zoom = 1.0f / Coordinate::PPM;
+  // Set reasonable initial zoom for matrix coordinate system
+  camera.zoom = 1.0f;
   targetZoom = camera.zoom;
 
   smoothingFactor = 0.1f;
@@ -39,8 +38,10 @@ void GameCamera::update() {
   // Only process mouse drag if ImGui is not capturing the mouse
   if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) && !io.WantCaptureMouse) {
     Vector2 mouseDelta = GetMouseDelta();
-    // Convert screen delta to world delta by dividing by current zoom
-    Vector2 worldDelta = Vector2Scale(mouseDelta, 1.0f / camera.zoom);
+    // Natural camera movement - simple scale with slight zoom adjustment
+    float movementScale =
+        1.0f + (0.5f / camera.zoom); // Base 1.0f + slight zoom compensation
+    Vector2 worldDelta = Vector2Scale(mouseDelta, movementScale);
     targetPosition = Vector2Subtract(targetPosition, worldDelta);
   }
 

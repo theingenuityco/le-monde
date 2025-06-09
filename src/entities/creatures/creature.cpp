@@ -277,7 +277,7 @@ void Creature::drawEyes() {
                      (b2Vec2){size * 0.5f, 0}));
   for (int i = 0; i < 2; i++) {
     Coordinate::DrawCircleWorld(eyePositions[i], eyeRadius, WHITE);
-    Coordinate::DrawCircleWorld(eyePositions[i], 1.0f / Coordinate::PPM, BLACK);
+    Coordinate::DrawCircleWorld(eyePositions[i], 0.01f, BLACK);
   }
 }
 

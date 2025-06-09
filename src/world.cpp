@@ -91,10 +91,6 @@ void World::createInitialFlora() {
       if (neighborTile && dynamic_cast<const TileDirt *>(neighborTile)) {
         // Found a water tile next to dirt - add it as valid spawn position
         validPositions.push_back(waterPos);
-        TraceLog(LOG_DEBUG,
-                 "🌱 Found valid flora position at (%.2f, %.2f) - water tile "
-                 "adjacent to dirt",
-                 waterPos.x, waterPos.y);
         break; // No need to check other neighbors
       }
     }

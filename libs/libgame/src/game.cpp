@@ -115,23 +115,7 @@ void Game::draw() {
 
   // Draw physics debug if enabled
   if (debugDrawEnabled && b2World_IsValid(physicsWorldId)) {
-    TraceLog(LOG_INFO, "🔧 Debug draw enabled, calling b2World_Draw...");
-
-    // Check if there are any bodies in the world
-    b2Counters counters = b2World_GetCounters(physicsWorldId);
-    TraceLog(LOG_INFO,
-             "   Physics world stats: bodies=%d, shapes=%d, contacts=%d",
-             counters.bodyCount, counters.shapeCount, counters.contactCount);
-
     b2World_Draw(physicsWorldId, &debugDrawDef);
-    TraceLog(LOG_INFO, "🔧 b2World_Draw completed");
-  } else {
-    static int logCount = 0;
-    if (logCount < 5) {
-      TraceLog(LOG_INFO, "🔧 Debug draw skipped: enabled=%d, worldValid=%d",
-               debugDrawEnabled, b2World_IsValid(physicsWorldId));
-      logCount++;
-    }
   }
 
   // Pop world coordinate transformation matrix

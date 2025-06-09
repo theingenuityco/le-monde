@@ -22,8 +22,8 @@ public:
   float zoomSmoothingFactor;
   bool invertedZoom;
 
-  // Constants for zoom control - relative to base zoom (1/PPM)
-  static float MIN_ZOOM;                     // 10x zoomed out from base
-  static float MAX_ZOOM;                     // 10x zoomed in from base
-  static constexpr float ZOOM_SPEED = 0.03f; // Relative zoom speed
+  // Constants for zoom control for matrix coordinate system
+  static float MIN_ZOOM;                     // Minimum zoom level
+  static float MAX_ZOOM;                     // Maximum zoom level
+  static constexpr float ZOOM_SPEED = 0.03f; // Zoom speed per wheel step
 };

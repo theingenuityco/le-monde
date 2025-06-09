@@ -94,17 +94,6 @@ void ChunkManager::render(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom) {
                         1;
   renderRadius = std::max(renderRadius, minRenderRadius);
 
-  static int renderCallCount = 0;
-  renderCallCount++;
-  if (renderCallCount <= 3) {
-    TraceLog(LOG_INFO, "🧩 Render #%d - Camera chunk: (%d, %d), radius: %d",
-             renderCallCount, cameraChunk.x, cameraChunk.y, renderRadius);
-    TraceLog(LOG_INFO, "   Render distance: %.2f, Chunk size: %.2f world units",
-             renderDistance, chunkWorldSize);
-    TraceLog(LOG_INFO, "   View size: (%.2f, %.2f), Zoom: %.4f", viewSize.x,
-             viewSize.y, zoom);
-  }
-
   // Render chunks in visible area
   for (int dx = -renderRadius; dx <= renderRadius; dx++) {
     for (int dy = -renderRadius; dy <= renderRadius; dy++) {
@@ -134,7 +123,8 @@ void ChunkManager::render(b2Vec2 cameraPos, b2Vec2 viewSize, float zoom) {
 
   static int logCounter = 0;
   logCounter++;
-  if (logCounter % 180 == 0) {
+  if (logCounter % 600 ==
+      0) { // Log every 10 seconds at 60fps instead of every 3 seconds
     double avgRenderTime =
         renderCalls > 0 ? (totalRenderTime / renderCalls) * 1000.0 : 0.0;
     int potentialOldDrawCalls = chunksRendered * CHUNK_SIZE * CHUNK_SIZE;
@@ -185,21 +175,12 @@ void ChunkManager::loadChunksAroundPosition(b2Vec2 worldPos, float distance) {
   }
 
   int chunksLoaded = 0;
-  int chunksChecked = 0;
-  int chunksInvalid = 0;
-  int chunksTooFar = 0;
 
   for (int dx = -chunkRadius; dx <= chunkRadius; dx++) {
     for (int dy = -chunkRadius; dy <= chunkRadius; dy++) {
       ChunkCoord chunkCoord = {centerChunk.x + dx, centerChunk.y + dy};
-      chunksChecked++;
 
       if (!isValidChunkCoord(chunkCoord)) {
-        chunksInvalid++;
-        if (loadCallCount == 1 && chunksInvalid <= 3) {
-          TraceLog(LOG_INFO, "   Chunk (%d, %d) is invalid", chunkCoord.x,
-                   chunkCoord.y);
-        }
         continue;
       }
 
@@ -237,26 +218,13 @@ void ChunkManager::loadChunksAroundPosition(b2Vec2 worldPos, float distance) {
           chunk->generateTiles(parentTileset);
           activeChunks[chunkCoord] = std::move(chunk);
           chunksLoaded++;
-
-          if (loadCallCount <= 1) {
-            TraceLog(LOG_INFO, "🧩 Loaded chunk at (%d, %d) - distance %.2f",
-                     chunkCoord.x, chunkCoord.y, chunkDistance);
-          }
-        }
-      } else {
-        chunksTooFar++;
-        if (loadCallCount == 1 && chunksTooFar <= 3) {
-          TraceLog(LOG_INFO, "   Chunk (%d, %d) too far: %.2f > %.2f",
-                   chunkCoord.x, chunkCoord.y, chunkDistance, distance);
         }
       }
     }
   }
 
-  if (loadCallCount == 1) {
-    TraceLog(LOG_INFO, "🧩 Chunk loading summary:");
-    TraceLog(LOG_INFO, "   Checked: %d, Invalid: %d, Too far: %d, Loaded: %d",
-             chunksChecked, chunksInvalid, chunksTooFar, chunksLoaded);
+  if (loadCallCount == 1 && chunksLoaded > 0) {
+    TraceLog(LOG_INFO, "🧩 Loaded %d chunks on initial load", chunksLoaded);
   }
 }
 
@@ -415,15 +383,10 @@ std::vector<Tile *> ChunkManager::getTilesInRadius(b2Vec2 centerPos,
                                                    float radius) {
   std::vector<Tile *> result;
 
-  // Calculate chunk bounds that could contain tiles within radius
+  // Calculate which chunks intersect with the search radius
   ChunkCoord centerChunk = worldToChunkCoord(centerPos);
-  int chunkRadius =
-      static_cast<int>(ceil(radius / (CHUNK_SIZE * Constants::TILE_SIZE.x))) +
-      1;
-
-  TraceLog(LOG_DEBUG,
-           "🔍 getTilesInRadius: Searching in %d chunk radius around (%d, %d)",
-           chunkRadius, centerChunk.x, centerChunk.y);
+  float chunkWorldSize = CHUNK_SIZE * Constants::TILE_SIZE.x;
+  int chunkRadius = static_cast<int>(ceil(radius / chunkWorldSize)) + 1;
 
   int chunksChecked = 0;
   int chunksWithTiles = 0;
@@ -434,16 +397,16 @@ std::vector<Tile *> ChunkManager::getTilesInRadius(b2Vec2 centerPos,
       ChunkCoord chunkCoord = {centerChunk.x + dx, centerChunk.y + dy};
       chunksChecked++;
 
+      if (!isValidChunkCoord(chunkCoord)) {
+        continue;
+      }
+
       TileChunk *chunk = getChunkAt(chunkCoord);
       if (!chunk) {
-        TraceLog(LOG_DEBUG, "   Chunk (%d, %d) not loaded", chunkCoord.x,
-                 chunkCoord.y);
         continue;
       }
 
       if (!chunk->isGenerated) {
-        TraceLog(LOG_DEBUG, "   Chunk (%d, %d) not generated yet", chunkCoord.x,
-                 chunkCoord.y);
         continue;
       }
 
@@ -470,11 +433,6 @@ std::vector<Tile *> ChunkManager::getTilesInRadius(b2Vec2 centerPos,
       }
     }
   }
-
-  TraceLog(LOG_DEBUG, "🔍 getTilesInRadius summary:");
-  TraceLog(LOG_DEBUG, "   Chunks checked: %d", chunksChecked);
-  TraceLog(LOG_DEBUG, "   Chunks with tiles: %d", chunksWithTiles);
-  TraceLog(LOG_DEBUG, "   Total tiles found: %d", tilesFound);
 
   return result;
 }
