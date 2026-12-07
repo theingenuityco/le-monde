@@ -12,8 +12,10 @@ GameCamera::GameCamera() {
   camera.offset = (Vector2){400, 300};
   camera.rotation = 0.0f;
 
-  // Set reasonable initial zoom for matrix coordinate system
-  camera.zoom = 1.0f;
+  // Set smaller initial zoom to make creatures (20 world units = 2000 pixels)
+  // visible At 0.05f zoom, a 20-unit Piki will appear as 100 pixels (reasonable
+  // size)
+  camera.zoom = 0.05f;
   targetZoom = camera.zoom;
 
   smoothingFactor = 0.1f;

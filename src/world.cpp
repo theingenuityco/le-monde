@@ -127,21 +127,28 @@ void World::createInitialFlora() {
 }
 
 void World::createDummyWorld() {
-  TraceLog(LOG_INFO, "🧪 Creating dummy world with single dirt tile at origin");
+  TraceLog(LOG_INFO, "🧪 Creating dummy world with single Piki at origin");
 
   if (!tileset) {
     TraceLog(LOG_ERROR, "❌ Tileset is null - cannot create dummy world");
     return;
   }
 
-  // Enable debug mode on the tileset for simple terrain generation
-  tileset->setDebugMode(true);
+  // Create a single Piki at the origin
+  auto creature = std::make_unique<Piki>();
 
-  TraceLog(LOG_INFO, "🧪 Debug mode enabled - tileset will generate single "
-                     "dirt tile at origin");
-  TraceLog(
-      LOG_INFO,
-      "🧪 Dummy world setup complete - tiles will be generated as chunks load");
+  // Set spawn position and rotation
+  creature->spawnPosition = {0.0f, 0.0f};
+  creature->spawnRotation =
+      b2MakeRot(0.0f); // No rotation, facing default direction
+
+  // Add genome for the creature
+  GeneticAlgorithm ga(14, 2);
+  creature->addGenome(ga.acquireGenome());
+  game->addEntity(std::move(creature));
+
+  TraceLog(LOG_INFO,
+           "🧪 Dummy world setup complete - spawned 1 Piki at origin");
 }
 
 Tile *World::getTileAtWorldPosition(b2Vec2 worldPos) const {

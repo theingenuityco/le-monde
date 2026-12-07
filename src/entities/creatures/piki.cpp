@@ -9,9 +9,9 @@ Texture2D Piki::drawTexture() {
   double size = Constants::PIKI_SIZE;
   auto &textureManager = TextureManager::getInstance();
 
-  // Use fixed texture size for better quality and consistency
-  const int TEXTURE_SIZE = 256; // Fixed size in pixels
-  const int TEXTURE_HEIGHT = 128;
+  // Use high resolution square texture for smooth scaling
+  const int TEXTURE_SIZE = 512;   // High resolution: 512x512
+  const int TEXTURE_HEIGHT = 512; // Now same as width
 
   // Calculate the total length of the Piki (head + body + tail) in texture
   // units
@@ -28,9 +28,10 @@ Texture2D Piki::drawTexture() {
   // Calculate positions relative to the texture size
   double centerX =
       TEXTURE_SIZE - (headRadius * scale); // Head at the right side
-  double centerY = TEXTURE_HEIGHT / 2.0f;
+  double centerY = TEXTURE_HEIGHT / 2.0f; // Center vertically in square texture
 
-  // Draw the body parts from right to left
+  // Draw the body parts from right to left with larger radii for smoother
+  // appearance
   ImageDrawCircle(&pikiImage, centerX, centerY, headRadius * scale,
                   BLUE); // Head
   ImageDrawCircle(&pikiImage, centerX - (headRadius + bodyRadius) * scale,
@@ -39,7 +40,7 @@ Texture2D Piki::drawTexture() {
                   centerX - (headRadius + 2 * bodyRadius + tailRadius) * scale,
                   centerY, tailRadius * scale, BLUE); // Tail
 
-  // Draw eyes
+  // Draw eyes with higher precision
   double eyeRadius = headRadius * 0.4f * scale;
   double eyeDistance = headRadius * 0.9f * scale;
   double eyeAngleOffset = M_PI / 3.0f;
@@ -62,6 +63,10 @@ Texture2D Piki::drawTexture() {
 
   Texture2D texture = LoadTextureFromImage(pikiImage);
   UnloadImage(pikiImage);
+
+  // Set texture filter to bilinear for smooth 2D scaling
+  SetTextureFilter(texture, TEXTURE_FILTER_BILINEAR);
+
   return texture;
 }
 
@@ -139,19 +144,19 @@ void Piki::draw() {
     b2Rot rotation = b2Body_GetRotation(bodyId);
     double angle = b2Rot_GetAngle(rotation);
 
-    // Calculate the world size
-    b2Vec2 worldSize = {(float)this->size, (float)this->size};
+    // Calculate the world size - now square to match square texture
+    b2Vec2 worldSize = {(float)this->size,
+                        (float)this->size}; // Square world size
 
     // Draw using world coordinates
     Rectangle sourceRec = {0, 0, (float)pikiTexture.width,
                            (float)pikiTexture.height};
-    Vector2 origin = {worldSize.x / 2,
+    Vector2 origin = {worldSize.x / 2 + (size * 0.25f),
                       worldSize.y / 2}; // Center origin for rotation
 
-    Coordinate::DrawTextureProWorld(
-        pikiTexture, sourceRec,
-        {worldPosition.x - worldSize.x / 2, worldPosition.y - worldSize.y / 2},
-        worldSize, origin, angle * RAD2DEG, WHITE);
+    Coordinate::DrawTextureProWorld(pikiTexture, sourceRec,
+                                    {worldPosition.x, worldPosition.y},
+                                    worldSize, origin, angle * RAD2DEG, WHITE);
   }
 }
 

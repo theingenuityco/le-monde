@@ -71,6 +71,7 @@ void Creature::readyRayCasts() {
 }
 
 void Creature::update() {
+  return;
   if (!isBorn || isDead || !b2Body_IsValid(bodyId) || !nn) {
     return;
   }
